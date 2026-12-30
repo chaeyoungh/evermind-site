@@ -1,5 +1,5 @@
 import { CARDS, FIND, CHECKED } from './content.js';
-import { numberSVG, tearClip } from './paper.js';
+import { numberSVG, tearClip, workSVG, scraps } from './paper.js';
 
 const KEY = 'evermind.v1';
 const $ = document.getElementById('app');
@@ -85,19 +85,23 @@ function home() {
 
   spoken = plain(c);
   shared = `${c.title}\n\n${c.sayLead}\n${c.say}`;
+  sharedPath = `#/card/${id}`;
   const late = plan < t ? `<p class="when">${long(plan)}에 하기로 했던 일이에요</p>` : '';
   const call = c.call ? link(c.call.label, c.call.href, 'solid', c.call.href.startsWith('http') ? ext : '') : '';
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
     <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${helpers()}${link(c.more || '챙길 서류 보기', `#/card/${id}`, c.call ? 'paper' : 'solid')}`)
-    + `<div class="row">${btn(c.done, 'done', 'light')}${btn('다른 날로', 'replan')}</div>` + trial();
+    + `<div class="pull">${btn(`<b>${c.done}</b><small>눌러도 되고, 아래로 당겨 뜯어도 돼요</small>`, 'done', 'light', 'data-pull')}</div>`
+    + `<div class="row">${btn('다른 날로', 'replan')}</div>` + trial();
 }
+
+const work = (fresh) => `<figure class="art">${workSVG(order().filter(isDone), fresh)}<figcaption>나의 그림. 할 일을 하나 마칠 때마다 한 조각이 붙어요.</figcaption></figure>`;
 
 function tornView(t) {
   const next = current();
   const body = next
     ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>오늘은 여기까지 해도 괜찮아요.</p><p>더 하실 수 있으면 다음 일을 볼 수 있어요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
-  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + trial();
+  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + work(S.torn) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + trial();
 }
 
 function cardView(id) {
@@ -105,6 +109,7 @@ function cardView(id) {
   const c = card(id);
   const list = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
   spoken = `${plain(c)} 챙길 것. ${c.bring.join('. ')}. 하고 나면, ${c.next}`;
+  sharedPath = `#/card/${id}`;
   shared = `${c.title}\n\n${c.say}\n\n챙길 것\n- ${c.bring.join('\n- ')}`;
   return `${back()}<article class="sheet">
     <div class="stub ${c.color}" ${clip('b', 9)}></div>
@@ -120,12 +125,19 @@ function cardView(id) {
 }
 
 const back = () => `<header class="top">${btn('← 뒤로', 'back', 'slip')}</header>`;
-const TABS = [['', '오늘', 'yellow'], ['find', '찾아보기', 'pink'], ['all', '할 일 순서', 'blue'], ['settings', '설정', 'red']];
-const tabs = (cur) => `<nav class="tabs" aria-label="주요 화면">${TABS.map(([p, l, c]) => `<a href="#/${p}" ${p === cur ? 'aria-current="page"' : ''}><i class="${c}" ${clip('tb', 6)}></i><span>${l}</span></a>`).join('')}</nav>`;
+const icon = (d) => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
+const TABS = [
+  ['', '오늘', 'yellow', icon('<path d="M5 6l22-1 1 22-23 1z"/><path class="cut" d="M5 6l22-1v6l-22 1z"/>')],
+  ['find', '찾아보기', 'pink', icon('<path d="M14 3a11 11 0 1 0 .1 0zm0 5a6 6 0 1 1-.1 0z" fill-rule="evenodd"/><path d="M20 23l4-4 7 7-4 4z"/>')],
+  ['all', '할 일 순서', 'blue', icon('<path d="M4 5l23-1v6L4 11zM4 14l18 0 1 6-19 0zM5 23l24-1-1 6-23 1z"/>')],
+  ['settings', '설정', 'red', icon('<path d="M3 9l26-1v3L3 12zM3 21l26-1v3L3 24z"/><path d="M8 5l8 0 0 11-8 0zM18 16l8 0 0 11-8 0z"/>')],
+];
+const tabs = (cur) => `<nav class="tabs" aria-label="주요 화면">${TABS.map(([p, l, c, svg]) => `<a href="#/${p}" class="${c}" ${p === cur ? 'aria-current="page"' : ''} ${clip('tblr', 4)}>${svg}<span>${l}</span></a>`).join('')}</nav>`;
 
 // ---------- 읽어 주기와 보내기 ----------
 let spoken = ''; // 지금 화면에서 읽어 줄 글
 let shared = ''; // 지금 화면에서 가족에게 보낼 글
+let sharedPath = ''; // 받는 사람이 열 장
 const canSpeak = 'speechSynthesis' in window;
 const helpers = () => `<div class="row">${canSpeak ? btn('읽어 주기', 'read', 'paper') : ''}${btn('가족에게 보내기', 'share', 'paper')}</div>`;
 const plain = (c) => `${c.title}. ${c.sayLead}. ${c.say}`;
@@ -138,7 +150,7 @@ function hush() {
 
 function allView() {
   const cur = current();
-  return `<h1 class="wall" tabindex="-1">전체 순서</h1><p class="wall">집마다 다를 수 있어요. 먼저 해도 괜찮아요.</p><ol class="stack">${order().map((id) => {
+  return `<h1 class="wall" tabindex="-1">전체 순서</h1><p class="wall">집마다 다를 수 있어요. 먼저 해도 괜찮아요.</p>${work()}<ol class="stack">${order().map((id) => {
     const c = card(id), done = isDone(id);
     return `<li class="note ${done ? 'gone' : c.color}" ${clip('tb', 5)}>
       <p class="state">${done ? '뜯은 장' : id === cur ? '지금 할 일' : '아직'}</p>
@@ -195,6 +207,7 @@ function say(msg) {
   say.t = setTimeout(() => el.classList.remove('on'), 4500);
 }
 
+let lastScene = '';
 function render(focus) {
   seq = 1;
   spoken = shared = '';
@@ -208,6 +221,9 @@ function render(focus) {
   else if (page === 'settings') html = settingsView();
   else html = home();
   if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : '');
+  const scene = `${location.hash}|${S.started}|${S.torn}|${current()}|${S.plan?.date}`;
+  $.classList.toggle('enter', scene !== lastScene);
+  lastScene = scene;
   $.innerHTML = html;
   if (focus) $.querySelector('h1')?.focus({ preventScroll: true });
 }
@@ -238,7 +254,7 @@ const ACT = {
     });
   },
   share: async () => {
-    const text = `${shared}\n\n${location.origin}`;
+    const text = `${shared}\n\n${location.origin}${location.pathname}${sharedPath}`;
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text);
@@ -268,12 +284,14 @@ const ACT = {
 function finish() {
   const id = current();
   if (!id) return;
+  const at = $.querySelector('[data-act=done], [data-act=already]')?.getBoundingClientRect();
+  if (at) scraps(at.left + at.width / 2, at.top);
   tearOff(() => { S.done[id] = true; S.torn = id; S.tornOn = iso(today()); S.plan = null; redraw(); scrollTo(0, 0); });
 }
 
 $.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
-  if (el) ACT[el.dataset.act]?.(el.dataset.v, el);
+  if (el && !(pulled && el.hasAttribute('data-pull'))) ACT[el.dataset.act]?.(el.dataset.v, el);
 });
 // 목록에서 자세한 장을 보고 돌아오면 보던 자리로
 let moves = 0;
@@ -284,8 +302,41 @@ addEventListener('hashchange', (e) => {
   const from = new URL(e.oldURL).hash;
   spots.set(from, scrollY);
   hush();
-  render(true);
-  scrollTo(0, from.startsWith('#/card') ? spots.get(location.hash) || 0 : 0);
+  const draw = () => { render(true); scrollTo(0, from.startsWith('#/card') ? spots.get(location.hash) || 0 : 0); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(draw);
+  else draw();
+});
+
+// 당겨 뜯기: 단추를 아래로 끌면 쪽지가 따라 내려오다가 뜯긴다
+let drag = null;
+let pulled = false;
+$.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('[data-pull]');
+  pulled = false;
+  if (el) { drag = { el, y: e.clientY, dy: 0 }; el.setPointerCapture(e.pointerId); }
+});
+$.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  drag.dy = Math.max(0, e.clientY - drag.y);
+  if (drag.dy > 8) pulled = true;
+  drag.el.style.transform = `translateY(${Math.min(drag.dy, 150)}px) rotate(${Math.min(drag.dy, 150) / 45}deg)`;
+});
+const drop = () => {
+  if (!drag) return;
+  const { el, dy } = drag;
+  drag = null;
+  el.style.transform = '';
+  if (dy > 110) finish();
+};
+$.addEventListener('pointerup', drop);
+$.addEventListener('pointercancel', () => { if (drag) { drag.el.style.transform = ''; drag = null; } });
+// 숫자를 누르면 조각이 흩어졌다 다시 붙는다
+$.addEventListener('click', (e) => {
+  const num = e.target.closest('.leaf .num');
+  if (!num) return;
+  num.classList.remove('again');
+  void num.getBoundingClientRect();
+  num.classList.add('again');
 });
 $.addEventListener('toggle', (e) => { const q = e.target.dataset?.q; if (q) opened[e.target.open ? 'add' : 'delete'](q); }, true);
 render(false);

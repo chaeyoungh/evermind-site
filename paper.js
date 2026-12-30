@@ -94,7 +94,9 @@ export function numberSVG(day, cls = 'num') {
     const min = Math.min(...xs), max = Math.max(...xs);
     pieces.forEach((p, i) => {
       const q = torn(p.P, p.e, rnd);
-      paths += `<path fill="${i % 2 ? c2 : c1}" d="M${q.map(([px, py]) => `${(px - min + x).toFixed(1)} ${py.toFixed(1)}`).join('L')}Z"/>`;
+      const k = paths.split('<path').length - 1;
+      const fly = () => `${Math.round((rnd() - 0.5) * 260)}px`;
+      paths += `<path style="--i:${k};--dx:${fly()};--dy:${fly()};--r:${Math.round((rnd() - 0.5) * 90)}deg" fill="${i % 2 ? c2 : c1}" d="M${q.map(([px, py]) => `${(px - min + x).toFixed(1)} ${py.toFixed(1)}`).join('L')}Z"/>`;
     });
     x += max - min + gap;
   });
@@ -114,4 +116,42 @@ export function tearClip(seed, sides = 'b', amp = 3) {
   else pts.push('100% 100%', '0 100%');
   if (sides.includes('l')) for (let i = 7; i > 0; i--) pts.push(`${j()}px ${(100 * i) / 8}%`);
   return `polygon(${pts.join(',')})`;
+}
+
+// 나의 그림: 마친 일 하나가 색종이 한 조각이 된다. 자리는 늘 같다.
+const blob = (cx, cy, rx, ry, from = 0, to = 360) => {
+  const P = [];
+  for (let a = from; a <= to; a += 12) P.push([cx + rx * Math.cos((a * Math.PI) / 180), cy + ry * Math.sin((a * Math.PI) / 180)]);
+  return P;
+};
+const WORK = {
+  ga: ['#F2C443', blob(92, 92, 66, 66)],
+  na: ['#F6A493', blob(196, 150, 92, 92, 180, 360)],
+  da: ['#6FA8E8', [[120, 40], [232, 62], [206, 210], [104, 186]]],
+  ra: ['#EE5A3C', [[24, 170], [150, 132], [96, 232]]],
+  ma: ['#3E8C78', [[168, 168], [286, 158], [292, 228], [180, 236]]],
+};
+export function workSVG(done, fresh) {
+  const rnd = seeded(2027);
+  return `<svg class="work" viewBox="0 0 312 256" role="img" aria-label="나의 그림, 색종이 ${done.length}조각">${Object.entries(WORK).map(([id, [color, P]]) => {
+    const d = `M${torn(P, P.length > 6 ? [] : [1], rnd, 1.3).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+    return done.includes(id) ? `<path class="bit${id === fresh ? ' new' : ''}" fill="${color}" d="${d}"/>` : `<path class="hole" d="${d}"/>`;
+  }).join('')}</svg>`;
+}
+
+// 뜯는 순간 흩날리는 종잇조각
+export function scraps(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'scraps';
+  box.setAttribute('aria-hidden', 'true');
+  const colors = ['#F2C443', '#F6A493', '#6FA8E8', '#EE5A3C', '#3E8C78', '#F7F7F4'];
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('i');
+    const r = (n) => Math.round((Math.random() - 0.5) * n);
+    s.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % 6]};--x:${r(320)}px;--up:${-Math.round(60 + Math.random() * 180)}px;--r:${r(720)}deg;width:${8 + Math.random() * 14}px;height:${6 + Math.random() * 10}px;animation-delay:${i * 8}ms`;
+    box.append(s);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 1800);
 }

@@ -1,4 +1,4 @@
-import { CARDS, FIND, PHONES, CHECKED } from './content.js';
+import { CARDS, FIND, CHECKED } from './content.js';
 import { numberSVG, tearClip } from './paper.js';
 
 const KEY = 'evermind.v1';
@@ -81,11 +81,9 @@ function home() {
   }
 
   const late = plan < t ? `<p class="when">${long(plan)}에 하기로 했던 일이에요</p>` : '';
-  const call = c.call
-    ? link(c.call.label, c.call.href, 'solid', c.call.href.startsWith('http') ? ext : '')
-    : link(`상담 ${PHONES.center.num} 걸기`, 'tel:18999988', 'solid');
+  const call = c.call ? link(c.call.label, c.call.href, 'solid', c.call.href.startsWith('http') ? ext : '') : '';
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
-    <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${link('챙길 서류 보기', `#/card/${id}`, 'paper')}`)
+    <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${link(c.more || '챙길 서류 보기', `#/card/${id}`, c.call ? 'paper' : 'solid')}`)
     + `<div class="row">${btn(c.done, 'done', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + trial();
 }
 

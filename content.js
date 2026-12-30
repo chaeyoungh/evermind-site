@@ -8,10 +8,6 @@ const SRC = {
   law: '노인장기요양보험법',
 };
 
-export const PHONES = {
-  center: { num: '1899-9988', name: '치매상담콜센터', hours: '매일 오전 7시~밤 10시' },
-  nhis: { num: '1577-1000', name: '국민건강보험공단' },
-};
 export const CENTER_SEARCH = 'https://www.nid.or.kr/info/facility_new2.aspx';
 
 export const CARDS = {
@@ -88,6 +84,7 @@ export const CARDS = {
     sayLead: '조사 온 분께 이렇게 말해 보세요',
     say: '“평소에는 이만큼 도와야 해요. 적어 둔 것을 보고 말씀드릴게요.”',
     call: null,
+    more: '무엇을 적을지 보기',
     done: '적었어요',
     why: ['조사하는 날에는 평소보다 잘해 보이실 때가 있어요. 평소 모습을 적어 두면 그대로 전할 수 있어요.'],
     bring: ['종이와 펜'],

@@ -40,12 +40,11 @@ const btn = (label, act, kind = 'slip', extra = '') => `<button type="button" cl
 const link = (label, href, kind = 'slip', extra = '') => `<a class="piece ${kind}" href="${href}" ${clip(seq % 2 ? 'r' : 'l', 5)} ${extra}><span>${label}</span></a>`;
 const ext = 'target="_blank" rel="noopener"';
 
-const sos = () => `<nav class="sos" aria-label="급할 때"><p>급할 때</p>${link('112 경찰', 'tel:112', 'dim')}${link('119 구급', 'tel:119', 'dim')}</nav>`;
 const menu = () => `<nav class="menu" aria-label="메뉴">${link('전체 순서', '#/all', 'ghost')}${link('상황별 찾기', '#/find', 'ghost')}${link('설정', '#/settings', 'ghost')}</nav>`;
 const trial = () => `<p class="trial">시험판이에요. 기관 검토를 받지 않았으니 신청 전에 센터에 확인하세요.</p>`;
 
-function leaf(d, prev = 'yellow') {
-  return `<section class="leaf" aria-label="${long(d)}">
+function leaf(d, prev = 'yellow', cls = '') {
+  return `<section class="leaf ${cls}" aria-label="${long(d)}">
     <div class="stub ${prev}" ${clip('b', 9)}></div><i class="nail l"></i><i class="nail r"></i>
     <p class="month">${d.getMonth() + 1}월</p>
     ${numberSVG(d.getDate())}
@@ -62,7 +61,7 @@ function home() {
   const id = current();
   if (!id) {
     return leaf(t, 'pink') + note('yellow', `<h1 tabindex="-1">정해진 장은 여기까지예요</h1>
-      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + menu() + sos() + trial();
+      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + menu() + trial();
   }
   const c = card(id);
   const plan = S.plan && S.plan.id === id ? parse(S.plan.date) : null;
@@ -72,13 +71,13 @@ function home() {
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
       <div class="days" role="group" aria-labelledby="pick">${days.map((d, i) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${long(d)}${i ? '' : ', 오늘'}"><span><b>${d.getDate()}</b><em>${i ? WD[d.getDay()] : '오늘'}</em></span></button>`).join('')}</div>`)
-      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + menu() + sos() + trial();
+      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + menu() + trial();
   }
 
   if (plan > t) {
     return leaf(t, prevColor()) + note(c.color, `<p class="when">${short(plan)}에 하기로 했어요</p><h1 tabindex="-1">${c.title}</h1>
-      <p>${c.hint}</p>${btn('휴대폰 달력에 넣어 두기', 'ics', 'solid')}`)
-      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + sos() + trial();
+      <p>그날 열면 이 쪽지가 기다리고 있어요.</p>`)
+      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + trial();
   }
 
   const late = plan < t ? `<p class="when">${long(plan)}에 하기로 했던 일이에요</p>` : '';
@@ -87,7 +86,7 @@ function home() {
     : link(`상담 ${PHONES.center.num} 걸기`, 'tel:18999988', 'solid');
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
     <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${link('챙길 서류 보기', `#/card/${id}`, 'paper')}`)
-    + `<div class="row">${btn(c.done, 'done', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + sos() + trial();
+    + `<div class="row">${btn(c.done, 'done', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + trial();
 }
 
 function tornView(t) {
@@ -96,7 +95,7 @@ function tornView(t) {
   const body = next
     ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>다음 쪽지는 ${long(when)} 거예요.</p><p>급하면 지금 봐도 돼요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
-  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + menu() + sos() + trial();
+  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + menu() + trial();
 }
 
 function cardView(id) {
@@ -113,7 +112,7 @@ function cardView(id) {
     <h2>하고 나면</h2><p>${c.next}</p>
     <h2>잘 안 되면</h2><p>${c.fail}</p>
     <details><summary>어디에서 확인한 내용인가요</summary>${list(c.src)}<p>${CHECKED}에 확인했어요.</p></details>
-    </article><div class="row">${link('돌아가기', '#/', 'light')}</div>` + sos() + trial();
+    </article><div class="row">${link('돌아가기', '#/', 'light')}</div>` + trial();
 }
 
 const top = () => `<header class="top">${link('‹ 이번 장', '#/', 'ghost')}</header>`;
@@ -126,12 +125,12 @@ function allView() {
       <p class="state">${done ? '뜯은 장' : id === cur ? '지금 할 일' : '아직'}</p>
       <h2>${c.title}</h2>
       <div class="row">${link('자세히', `#/card/${id}`, 'paper')}${done ? btn('다시 붙이기', 'restore', 'paper', `data-id="${id}"`) : btn('했어요', 'mark', 'paper', `data-id="${id}"`)}</div></li>`;
-  }).join('')}</ol>` + sos() + trial();
+  }).join('')}</ol>` + trial();
 }
 
 function findView() {
   return `${top()}<h1 class="wall" tabindex="-1">어떤 일이 있으세요?</h1><div class="stack">${FIND.map((f) => `<details class="ask" ${clip('b', 5)}><summary>${f.q}</summary><p>${f.a}</p><div class="row">${
-    (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div></details>`).join('')}</div>` + sos() + trial();
+    (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div></details>`).join('')}</div>` + trial();
 }
 
 function settingsView() {
@@ -141,10 +140,10 @@ function settingsView() {
     <h2 class="wall">휴대폰 첫 화면에 두기</h2>
     <p class="wall">아이폰은 Safari의 공유 단추에서 “홈 화면에 추가”를 누르세요. 안드로이드는 Chrome 메뉴에서 “홈 화면에 추가”를 누르세요.</p>
     <h2 class="wall">알려 드리는 방법</h2>
-    <p class="wall">지금 시험판은 먼저 알림을 보내지 못해요. 날을 고른 뒤 “휴대폰 달력에 넣어 두기”를 누르면 휴대폰이 그날 알려 줘요.</p>
+    <p class="wall">지금 시험판은 아직 먼저 알림을 보내지 못해요. 고른 날에 이 화면을 열면 할 일이 기다리고 있어요.</p>
     <h2 class="wall">저장하는 것</h2>
     <p class="wall">진단 시기, 마친 일, 고른 날짜를 이 휴대폰에만 저장해요. 이름과 전화번호는 묻지 않아요.</p>
-    <div class="row">${btn('처음부터 다시', 'reset')}${btn('그만 쓰고 지우기', 'wipe')}</div>` + sos() + trial();
+    <div class="row">${btn('처음부터 다시', 'reset')}${btn('그만 쓰고 지우기', 'wipe')}</div>` + trial();
 }
 
 let step = 0;
@@ -163,22 +162,7 @@ function startView() {
   } else {
     body = `<h1 tabindex="-1">지금 혼자 두기 어려우세요?</h1><p>그렇다면 돌봄 신청부터 알려 드릴게요.</p><div class="opts" role="group">${opt('urgent', '1', '네, 돌봄이 급해요')}${opt('urgent', '0', '아니요, 아직 괜찮아요')}</div>`;
   }
-  return leaf(t, 'pink') + note('yellow', body) + (step ? `<div class="row">${btn('이전', 'prevStep')}</div>` : '') + sos() + trial();
-}
-
-// ---------- 달력에 넣기 ----------
-function ics() {
-  const d = parse(S.plan.date), day = iso(d).replace(/-/g, '');
-  const url = location.origin + location.pathname;
-  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//evermind//ko', 'BEGIN:VEVENT', `UID:${day}-${S.plan.id}@evermind`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART:${day}T100000`, `DTEND:${day}T101500`,
-    'SUMMARY:이번 주 할 일', `DESCRIPTION:열어 보기 ${url}`, `URL:${url}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:이번 주 할 일', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  a.download = `할일-${day}.ics`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  say('달력 파일을 만들었어요. 열어서 저장하면 그날 알려 줘요.');
+  return leaf(t, 'pink', 'small') + note('yellow', body) + (step ? `<div class="row">${btn('이전', 'prevStep')}</div>` : '') + trial();
 }
 
 // ---------- 그리기 ----------
@@ -230,7 +214,6 @@ const ACT = {
   undo: () => { if (S.torn) { S.done[S.torn] = false; S.torn = null; } redraw(); },
   mark: (_, el) => { S.done[el.dataset.id] = true; S.plan = null; redraw(false); say('뜯었어요.'); },
   restore: (_, el) => { const id = el.dataset.id; S.done[id] = false; if (id === 'da') S.done.yak = false; S.torn = null; redraw(false); say('다시 붙였어요.'); },
-  ics: () => ics(),
   size: (v) => { S.size = v; redraw(false); $.querySelector(`[data-act="size"][data-v="${v}"]`)?.focus(); },
   reset: () => { S = { ...fresh(), size: S.size }; step = 0; save(); location.hash = '#/'; render(true); },
   wipe: () => { try { localStorage.removeItem(KEY); } catch { /* 없음 */ } S = fresh(); step = 0; location.hash = '#/'; render(true); say('저장한 것을 모두 지웠어요.'); },

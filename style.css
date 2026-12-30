@@ -31,6 +31,11 @@ h1:focus { outline: none; }
 .num { display: block; margin: .4rem auto .6rem; height: clamp(8rem, 29svh, 15.5rem); max-width: 86%; isolation: isolate; }
 .num path { mix-blend-mode: multiply; }
 html[data-size='l'] .num, html[data-size='xl'] .num { height: clamp(5rem, 18svh, 11rem); }
+/* 처음 묻는 화면은 날짜를 작게 */
+.leaf.small { padding: 2.6rem 1rem 2.6rem; }
+.leaf.small .num { height: 5.5rem; margin: .2rem auto .3rem; }
+.leaf.small .weekday { font-size: 1.125rem; }
+.leaf.small .month { font-size: 1.125rem; }
 
 /* 쪽지 */
 .note { position: relative; margin: -2.2rem 1.25rem 0; padding: 1.6rem 1.4rem 1.7rem; clip-path: var(--clip); z-index: 1; }
@@ -57,7 +62,6 @@ blockquote { font-size: 1.15rem; line-height: 1.6; text-wrap: pretty; }
 .piece.solid { --bg: var(--ink); color: var(--leaf); }
 .piece.ink { --bg: var(--ink); color: var(--leaf); width: 100%; }
 .piece.paper { --bg: rgba(247, 247, 244, .82); color: var(--ink); }
-.piece.dim { --bg: var(--slip); color: var(--leaf); }
 .piece.ghost { --bg: transparent; color: var(--mist); font-weight: 500; }
 .piece.ghost:hover::before, .piece.ghost:active::before { --bg: var(--slip); }
 .note .piece { width: 100%; }
@@ -68,11 +72,8 @@ blockquote { font-size: 1.15rem; line-height: 1.6; text-wrap: pretty; }
 .row > * { flex: 1 1 0; min-width: 0; }
 .note .row { margin: 1rem 0 0; }
 .menu { display: flex; justify-content: center; gap: .25rem; margin: .9rem .75rem 0; flex-wrap: wrap; }
-.sos { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: .5rem; margin: .9rem 1.25rem 0; color: var(--mist); }
 .trial { margin: 1.4rem 1.5rem 0; color: #8fa097; font-size: 1rem; line-height: 1.5; text-align: center; text-wrap: balance; }
 html[data-size='l'] .row, html[data-size='xl'] .row { flex-direction: column; }
-html[data-size='xl'] .sos { grid-template-columns: 1fr 1fr; }
-html[data-size='xl'] .sos p { grid-column: 1 / -1; }
 
 /* 날 고르기 */
 .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45rem; }

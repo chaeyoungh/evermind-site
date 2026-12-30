@@ -7,19 +7,19 @@ html[data-size='l'] { font-size: 125%; }
 html[data-size='xl'] { font-size: 150%; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font: 500 1.125rem/1.55 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font: 500 1.25rem/1.6 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   letter-spacing: -0.02em; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere;
   min-height: 100dvh;
 }
-main { max-width: 27rem; margin: 0 auto; padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 1.5rem); overflow: hidden; }
-h1 { font-size: 1.55rem; line-height: 1.3; letter-spacing: -0.04em; text-wrap: balance; }
+main { max-width: 27rem; margin: 0 auto; padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 7rem); overflow: hidden; }
+h1 { font-size: 1.65rem; line-height: 1.3; letter-spacing: -0.04em; text-wrap: balance; }
 h2 { font-size: 1.05rem; line-height: 1.4; }
 h1:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 /* 달력 장 */
 .leaf {
-  position: relative; background: var(--leaf); text-align: center; padding: 3.4rem 1rem 3.2rem; margin-top: 1.2rem; isolation: isolate;
+  position: relative; background: var(--leaf); text-align: center; padding: 2.8rem 1rem 3rem; margin-top: 1rem; isolation: isolate;
 }
 .leaf::after { content: ''; position: absolute; left: .3rem; right: .3rem; bottom: -.4rem; height: .4rem; background: #c9cec8; z-index: -1; }
 .stub { position: absolute; left: 0; right: 0; top: 0; height: 1.15rem; clip-path: var(--clip); }
@@ -28,7 +28,7 @@ h1:focus { outline: none; }
 .nail { position: absolute; top: 1.6rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ink); }
 .nail.l { left: calc(50% - 3rem); } .nail.r { left: calc(50% + 2.4rem); }
 .month, .weekday { font-size: 1.3rem; line-height: 1.3; }
-.num { display: block; margin: .4rem auto .6rem; height: clamp(8rem, 29svh, 15.5rem); max-width: 86%; isolation: isolate; }
+.num { display: block; margin: .4rem auto .6rem; height: clamp(6rem, 19svh, 12rem); max-width: 86%; isolation: isolate; }
 .num path { mix-blend-mode: multiply; }
 html[data-size='l'] .num, html[data-size='xl'] .num { height: clamp(5rem, 18svh, 11rem); }
 /* 처음 묻는 화면은 날짜를 작게 */
@@ -71,7 +71,6 @@ blockquote { font-size: 1.15rem; line-height: 1.6; text-wrap: pretty; }
 .row { display: flex; gap: .5rem; margin: 1.1rem 1.25rem 0; }
 .row > * { flex: 1 1 0; min-width: 0; }
 .note .row { margin: 1rem 0 0; }
-.menu { display: flex; justify-content: center; gap: .25rem; margin: .9rem .75rem 0; flex-wrap: wrap; }
 .trial { margin: 1.4rem 1.5rem 0; color: #8fa097; font-size: 1rem; line-height: 1.5; text-align: center; text-wrap: balance; }
 html[data-size='l'] .row, html[data-size='xl'] .row { flex-direction: column; }
 
@@ -87,7 +86,28 @@ html[data-size='xl'] .days { grid-template-columns: repeat(2, 1fr); }
 .note .opts .piece + .piece { margin-top: 0; }
 
 /* 뒷장과 다른 화면 */
-.top { display: flex; padding: .8rem .75rem 0; }
+.top { display: flex; padding: .8rem 1.25rem 0; }
+.top .piece { min-width: 8rem; }
+.step { font-size: 1rem; }
+.note .row .piece, .sheet .row .piece { width: auto; }
+.sheet .row { margin: 1rem 0 0; }
+
+/* 아래 탭 */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(4, 1fr);
+  max-width: 27rem; margin: 0 auto; background: var(--leaf); padding: 0 .25rem env(safe-area-inset-bottom);
+}
+.tabs a {
+  display: flex; flex-direction: column; align-items: center; gap: .35rem; min-height: 4.5rem; padding: 0 0 .6rem;
+  color: var(--ink); text-decoration: none; font-weight: 500; font-size: min(1.05rem, 4.7vw); line-height: 1.2; white-space: nowrap;
+}
+.tabs i { display: block; width: 100%; height: .5rem; margin-bottom: .55rem; clip-path: var(--clip); background: transparent; }
+.tabs a[aria-current] { font-weight: 700; }
+.tabs a[aria-current] i { height: 1.05rem; margin-bottom: 0; }
+.tabs a[aria-current] i.yellow { background: var(--yellow); }
+.tabs a[aria-current] i.pink { background: var(--pink); }
+.tabs a[aria-current] i.blue { background: var(--blue); }
+.tabs a[aria-current] i.red { background: var(--red); }
 h1.wall, h2.wall, p.wall { color: var(--leaf); margin: 1rem 1.5rem 0; }
 h2.wall { margin-top: 2rem; } h2.wall + * { margin-top: .6rem; }
 p.wall { color: var(--mist); }
@@ -113,7 +133,7 @@ details[open] > summary::after { content: '−'; }
 .ask .row { margin: 1rem 0 0; flex-direction: column; }
 
 #toast {
-  position: fixed; left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 1rem); max-width: 25rem; margin: 0 auto;
+  position: fixed; left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 6rem); max-width: 25rem; margin: 0 auto;
   background: var(--leaf); color: var(--ink); padding: .9rem 1.1rem; font-weight: 700; z-index: 5;
   opacity: 0; transform: translateY(.6rem); pointer-events: none; transition: opacity .2s, transform .2s;
 }

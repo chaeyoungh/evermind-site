@@ -2,7 +2,7 @@
 
 치매 진단 뒤에 가족이 할 일을 한 장씩 알려 주는 일력입니다.
 
-https://chaeyoungh.github.io/evermind-site/
+https://evermind-site-six.vercel.app/
 
 기관 검토를 받지 않은 시험판입니다. 신청 전에 치매안심센터에 확인하세요.
 이 저장소는 배포용이라 직접 고치지 않습니다.

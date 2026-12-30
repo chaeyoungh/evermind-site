@@ -17,7 +17,9 @@ const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Da
 const today = () => (override && /^\d{4}-\d\d-\d\d$/.test(override) ? parse(override) : new Date(new Date().setHours(0, 0, 0, 0)));
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const nextTuesday = (d) => add(d, ((2 - d.getDay() + 7) % 7) || 7);
+// 병원과 센터가 쉬는 토·일·1월 1일은 고르는 날에서 뺀다 (다른 공휴일은 아직 모른다)
+const workday = (d) => d.getDay() % 6 !== 0 && !(d.getMonth() === 0 && d.getDate() === 1);
+const workdays = (from, n) => { const out = []; for (let d = from; out.length < n; d = add(d, 1)) if (workday(d)) out.push(d); return out; };
 const long = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
 const short = (d) => `${d.getDate()}일 ${WD[d.getDay()]}요일`;
 
@@ -57,6 +59,7 @@ const prevColor = () => { const i = order().indexOf(current()); return i > 0 ? C
 // ---------- 화면 ----------
 function home() {
   const t = today();
+  if (S.torn && S.tornOn !== iso(t)) S.torn = null; // 뜯은 화면은 그날만
   if (S.torn) return tornView(t);
   const id = current();
   if (!id) {
@@ -67,16 +70,17 @@ function home() {
   const plan = S.plan && S.plan.id === id ? parse(S.plan.date) : null;
 
   if (!plan) {
-    const days = [0, 1, 2, 3].map((n) => add(t, n));
+    const days = workdays(t, 4);
+    const isToday = (d) => iso(d) === iso(t);
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
-      <div class="days" role="group" aria-labelledby="pick">${days.map((d, i) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${long(d)}${i ? '' : ', 오늘'}"><span><b>${d.getDate()}</b><em>${i ? WD[d.getDay()] : '오늘'}</em></span></button>`).join('')}</div>`)
+      <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${long(d)}${isToday(d) ? ', 오늘' : ''}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
       + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + menu() + trial();
   }
 
   if (plan > t) {
     return leaf(t, prevColor()) + note(c.color, `<p class="when">${short(plan)}에 하기로 했어요</p><h1 tabindex="-1">${c.title}</h1>
-      <p>그날 열면 이 쪽지가 기다리고 있어요.</p>`)
+      <p>그날 열면 이 쪽지가 기다리고 있어요.</p>${installer ? btn('휴대폰 첫 화면에 놓기', 'install', 'solid') : ''}`)
       + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + menu() + trial();
   }
 
@@ -89,9 +93,8 @@ function home() {
 
 function tornView(t) {
   const next = current();
-  const when = nextTuesday(t);
   const body = next
-    ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>다음 쪽지는 ${long(when)} 거예요.</p><p>급하면 지금 봐도 돼요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
+    ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>오늘은 여기까지 해도 괜찮아요.</p><p>더 하실 수 있으면 다음 일을 볼 수 있어요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
   return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + menu() + trial();
 }
@@ -136,6 +139,7 @@ function settingsView() {
   return `${top()}<h1 class="wall" tabindex="-1">설정</h1>
     <h2 class="wall">글자 크기</h2><div class="row">${size('m', '보통')}${size('l', '크게')}${size('xl', '더 크게')}</div>
     <h2 class="wall">휴대폰 첫 화면에 두기</h2>
+    ${installer ? `<div class="row">${btn('휴대폰 첫 화면에 놓기', 'install', 'light')}</div>` : ''}
     <p class="wall">아이폰은 Safari의 공유 단추에서 “홈 화면에 추가”를 누르세요. 안드로이드는 Chrome 메뉴에서 “홈 화면에 추가”를 누르세요.</p>
     <h2 class="wall">알려 드리는 방법</h2>
     <p class="wall">지금 시험판은 아직 먼저 알림을 보내지 못해요. 고른 날에 이 화면을 열면 할 일이 기다리고 있어요.</p>
@@ -145,6 +149,7 @@ function settingsView() {
 }
 
 let step = 0;
+let installer = null; // 안드로이드에서 한 번 눌러 첫 화면에 놓기
 function startView() {
   const t = today();
   const opt = (act, v, label, on) => `<button type="button" class="piece ${on ? 'solid' : 'paper'}" data-act="${act}" data-v="${v}" ${on === undefined ? '' : `aria-pressed="${on}"`} ${clip('r', 5)}><span>${label}</span></button>`;
@@ -203,7 +208,8 @@ const ACT = {
   prevStep: () => { step -= 1; redraw(); },
   urgent: (v) => { S.urgent = v === '1'; S.started = true; step = 0; history.replaceState(null, '', location.pathname + location.search); redraw(); },
   pick: (_, el) => { S.plan = { id: current(), date: el.dataset.date }; redraw(); },
-  later: () => { S.plan = { id: current(), date: iso(nextTuesday(today())) }; redraw(); },
+  later: () => { S.plan = { id: current(), date: iso(workdays(add(today(), 7), 1)[0]) }; redraw(); },
+  install: () => { installer?.prompt(); installer = null; render(false); },
   replan: () => { S.plan = null; redraw(); },
   now: () => { S.plan = { id: current(), date: iso(today()) }; redraw(); },
   already: () => finish(),
@@ -220,7 +226,7 @@ const ACT = {
 function finish() {
   const id = current();
   if (!id) return;
-  tearOff(() => { S.done[id] = true; S.torn = id; S.plan = null; redraw(); scrollTo(0, 0); });
+  tearOff(() => { S.done[id] = true; S.torn = id; S.tornOn = iso(today()); S.plan = null; redraw(); scrollTo(0, 0); });
 }
 
 $.addEventListener('click', (e) => {
@@ -229,4 +235,8 @@ $.addEventListener('click', (e) => {
 });
 addEventListener('hashchange', () => { render(true); scrollTo(0, 0); });
 render(false);
+// 화면을 켜 둔 채 날이 바뀌면 다시 그린다
+let shownDay = iso(today());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && shownDay !== iso(today())) { shownDay = iso(today()); render(false); } });
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; render(false); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

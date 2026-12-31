@@ -154,6 +154,30 @@ html[data-size='xl'] .days { grid-template-columns: repeat(2, 1fr); }
   100% { transform: translate(var(--x), 60vh) rotate(var(--r)); opacity: 0; }
 }
 
+h1.wall, h2.wall, p.wall { color: var(--leaf); margin: 1rem 1.5rem 0; }
+h2.wall { margin-top: 2rem; } h2.wall + * { margin-top: .6rem; }
+p.wall { color: var(--mist); }
+.sheet { position: relative; background: var(--leaf); margin-top: .8rem; padding: 2.6rem 1.5rem 2rem; }
+.sheet h2 { margin-top: 2rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+.sheet h1 + h2 { border: 0; padding-top: 0; margin-top: 1.4rem; }
+.sheet h2 + * { margin-top: .5rem; }
+.sheet ul { list-style: none; }
+.sheet li { padding-left: 1.1rem; position: relative; }
+.sheet li + li { margin-top: .45rem; }
+.sheet li::before { content: ''; position: absolute; left: 0; top: .66em; width: .5rem; height: .42rem; background: var(--red); transform: rotate(-9deg); }
+.sheet details { margin-top: 2rem; font-size: 1rem; }
+summary { cursor: pointer; min-height: 3rem; display: flex; align-items: center; gap: .6rem; font-weight: 700; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; margin-left: auto; font-size: 1.6rem; font-weight: 500; }
+details[open] > summary::after { content: '−'; }
+.stack { display: grid; gap: .7rem; margin: 1.2rem 1.25rem 0; list-style: none; }
+.stack .note { margin: 0; }
+.stack .state { font-size: 1rem; }
+.stack .state + h2 { margin-top: .2rem; }
+.ask { background: var(--leaf); clip-path: var(--clip); padding: .5rem 1.2rem; }
+.ask[open] { padding-bottom: 1.4rem; }
+.ask .row { margin: 1rem 0 0; flex-direction: column; }
+
 #toast {
   position: fixed; left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 6rem); max-width: 25rem; margin: 0 auto;
   background: var(--leaf); color: var(--ink); padding: .9rem 1.1rem; font-weight: 700; z-index: 5;
@@ -165,3 +189,4 @@ html[data-size='xl'] .days { grid-template-columns: repeat(2, 1fr); }
 @keyframes tear { 30% { transform: rotate(2.5deg) translateY(.4rem); } 100% { transform: rotate(9deg) translateY(75vh); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (min-width: 34rem) { main { padding-top: 1.5rem; } }
+.sheet .piece.paper { --bg: #dfe4e0; }

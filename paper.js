@@ -118,27 +118,6 @@ export function tearClip(seed, sides = 'b', amp = 3) {
   return `polygon(${pts.join(',')})`;
 }
 
-// 나의 그림: 마친 일 하나가 색종이 한 조각이 된다. 자리는 늘 같다.
-const blob = (cx, cy, rx, ry, from = 0, to = 360) => {
-  const P = [];
-  for (let a = from; a <= to; a += 12) P.push([cx + rx * Math.cos((a * Math.PI) / 180), cy + ry * Math.sin((a * Math.PI) / 180)]);
-  return P;
-};
-const WORK = {
-  ga: ['#F2C443', blob(92, 92, 66, 66)],
-  na: ['#F6A493', blob(196, 150, 92, 92, 180, 360)],
-  da: ['#6FA8E8', [[120, 40], [232, 62], [206, 210], [104, 186]]],
-  ra: ['#EE5A3C', [[24, 170], [150, 132], [96, 232]]],
-  ma: ['#3E8C78', [[168, 168], [286, 158], [292, 228], [180, 236]]],
-};
-export function workSVG(done, fresh) {
-  const rnd = seeded(2027);
-  return `<svg class="work" viewBox="0 0 312 256" role="img" aria-label="나의 그림, 색종이 ${done.length}조각">${Object.entries(WORK).map(([id, [color, P]]) => {
-    const d = `M${torn(P, P.length > 6 ? [] : [1], rnd, 1.3).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
-    return done.includes(id) ? `<path class="bit${id === fresh ? ' new' : ''}" fill="${color}" d="${d}"/>` : `<path class="hole" d="${d}"/>`;
-  }).join('')}</svg>`;
-}
-
 // 뜯는 순간 흩날리는 종잇조각
 export function scraps(x, y) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

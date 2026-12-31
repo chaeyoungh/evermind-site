@@ -1,5 +1,5 @@
 import { CARDS, FIND, CHECKED } from './content.js';
-import { numberSVG, tearClip, workSVG, scraps } from './paper.js';
+import { numberSVG, tearClip, scraps } from './paper.js';
 
 const KEY = 'evermind.v1';
 const $ = document.getElementById('app');
@@ -94,14 +94,22 @@ function home() {
     + `<div class="row">${btn('다른 날로', 'replan')}</div>` + trial();
 }
 
-const work = (fresh) => `<figure class="art">${workSVG(order().filter(isDone), fresh)}<figcaption>나의 그림. 할 일을 하나 마칠 때마다 한 조각이 붙어요.</figcaption></figure>`;
+// 뜯은 장: 무엇을 언제 했는지 남는다
+const kept = () => {
+  const ids = order().filter(isDone);
+  if (!ids.length) return '';
+  return `<section class="kept" aria-labelledby="kept-h"><h2 id="kept-h" class="wall">뜯은 장</h2><ol>${ids.map((id) => {
+    const on = S.on?.[id];
+    return `<li class="${CARDS[id].color}" ${clip('tb', 5)}><b>${CARDS[id].title}</b><span>${on ? `${long(parse(on))}에 했어요` : '전에 하셨어요'}</span></li>`;
+  }).join('')}</ol></section>`;
+};
 
 function tornView(t) {
   const next = current();
   const body = next
     ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>오늘은 여기까지 해도 괜찮아요.</p><p>더 하실 수 있으면 다음 일을 볼 수 있어요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
-  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + work(S.torn) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + trial();
+  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + kept() + trial();
 }
 
 function cardView(id) {
@@ -150,7 +158,7 @@ function hush() {
 
 function allView() {
   const cur = current();
-  return `<h1 class="wall" tabindex="-1">전체 순서</h1><p class="wall">집마다 다를 수 있어요. 먼저 해도 괜찮아요.</p>${work()}<ol class="stack">${order().map((id) => {
+  return `<h1 class="wall" tabindex="-1">전체 순서</h1><p class="wall">집마다 다를 수 있어요. 먼저 해도 괜찮아요.</p><ol class="stack">${order().map((id) => {
     const c = card(id), done = isDone(id);
     return `<li class="note ${done ? 'gone' : c.color}" ${clip('tb', 5)}>
       <p class="state">${done ? '뜯은 장' : id === cur ? '지금 할 일' : '아직'}</p>
@@ -273,9 +281,9 @@ const ACT = {
   already: () => finish(),
   done: () => finish(),
   next: () => { S.torn = null; redraw(); scrollTo(0, 0); },
-  undo: () => { if (S.torn) { S.done[S.torn] = false; S.torn = null; } redraw(); },
-  mark: (_, el) => { S.done[el.dataset.id] = true; S.plan = null; redraw(false); say('뜯었어요.'); },
-  restore: (_, el) => { const id = el.dataset.id; S.done[id] = false; if (id === 'da') S.done.yak = false; S.torn = null; redraw(false); say('다시 붙였어요.'); },
+  undo: () => { if (S.torn) { S.done[S.torn] = false; delete S.on?.[S.torn]; S.torn = null; } redraw(); },
+  mark: (_, el) => { S.done[el.dataset.id] = true; (S.on ||= {})[el.dataset.id] = iso(today()); S.plan = null; redraw(false); say('뜯었어요.'); },
+  restore: (_, el) => { const id = el.dataset.id; S.done[id] = false; delete S.on?.[id]; if (id === 'da') S.done.yak = false; S.torn = null; redraw(false); say('다시 붙였어요.'); },
   size: (v) => { S.size = v; redraw(false); $.querySelector(`[data-act="size"][data-v="${v}"]`)?.focus(); },
   reset: () => { S = { ...fresh(), size: S.size }; save(); location.hash = '#/'; render(true); },
   wipe: () => { try { localStorage.removeItem(KEY); } catch { /* 없음 */ } S = fresh(); location.hash = '#/'; render(true); say('저장한 것을 모두 지웠어요.'); },
@@ -286,7 +294,7 @@ function finish() {
   if (!id) return;
   const at = $.querySelector('[data-act=done], [data-act=already]')?.getBoundingClientRect();
   if (at) scraps(at.left + at.width / 2, at.top);
-  tearOff(() => { S.done[id] = true; S.torn = id; S.tornOn = iso(today()); S.plan = null; redraw(); scrollTo(0, 0); });
+  tearOff(() => { S.done[id] = true; (S.on ||= {})[id] = iso(today()); S.torn = id; S.tornOn = iso(today()); S.plan = null; redraw(); scrollTo(0, 0); });
 }
 
 $.addEventListener('click', (e) => {

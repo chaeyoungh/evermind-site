@@ -119,14 +119,17 @@ html[data-size='xl'] .days { grid-template-columns: repeat(2, 1fr); }
 .pull .piece > span { display: grid; gap: .1rem; pointer-events: none; }
 .pull small { font-size: 1rem; font-weight: 500; }
 
-/* 나의 그림 */
-.art { margin: 1.6rem 1.25rem 0; background: var(--leaf); padding: 1.6rem 1.2rem 1.1rem; }
-.work { display: block; width: 100%; isolation: isolate; }
-.work .bit { mix-blend-mode: multiply; }
-.work .hole { fill: none; stroke: #b9c0bb; stroke-width: 1.5; stroke-dasharray: 3 7; }
-.art figcaption { margin-top: 1rem; font-size: 1rem; line-height: 1.5; }
-.work .new { transform-box: fill-box; transform-origin: center; animation: stick 1s .35s cubic-bezier(.2, 1.5, .4, 1) both; }
-@keyframes stick { from { transform: translate(-40px, -120px) rotate(-50deg) scale(1.5); opacity: 0; } }
+/* 뜯은 장 */
+.kept { margin: 2rem 1.25rem 0; }
+.kept h2 { margin: 0 0 .7rem; font-size: 1.25rem; color: var(--leaf); }
+.kept ol { list-style: none; margin: 0; padding: 0; }
+.kept li { display: grid; gap: .2rem; padding: 1rem 1.1rem 1.1rem; color: var(--ink); clip-path: var(--clip); }
+.kept li + li { margin-top: .4rem; }
+.kept li.yellow { background: var(--yellow); }
+.kept li.pink { background: var(--pink); }
+.kept li.blue { background: #a9ccf3; }
+.kept li b { font-size: 1.15rem; line-height: 1.35; }
+.kept li span { font-size: 1rem; }
 
 /* 움직임 */
 .num { cursor: pointer; }

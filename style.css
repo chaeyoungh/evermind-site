@@ -193,3 +193,24 @@ details[open] > summary::after { content: '−'; }
 @media (min-width: 34rem) { main { padding-top: 1.5rem; } }
 .sheet .piece.paper { --bg: #dfe4e0; }
 .sheet ul + p { margin-top: 1.1rem; }
+
+/* 찾아보기 갈래 */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin: .8rem 1.25rem 0; }
+.seg a { display: flex; align-items: center; justify-content: center; min-height: 3.8rem; background: var(--slip); color: var(--leaf); text-decoration: none; font-weight: 700; font-size: min(1.1rem, 4.8vw); text-align: center; line-height: 1.25; clip-path: var(--clip); }
+.seg a[aria-current] { background: var(--pink); color: var(--ink); }
+.ask h3 { margin: 1.3rem 0 .4rem; font-size: 1.05rem; }
+.ask ul { list-style: none; margin: 0; padding: 0; }
+.ask li { position: relative; padding-left: 1.1rem; }
+.ask li + li { margin-top: .4rem; }
+.ask li::before { content: ''; position: absolute; left: 0; top: .66em; width: .5rem; height: .42rem; background: var(--red); transform: rotate(-9deg); }
+.ask blockquote { margin: 0; }
+.src { margin-top: 1.1rem; font-size: .95rem; line-height: 1.5; }
+.srclink { display: inline-flex; align-items: center; min-height: 2.9rem; margin-top: .5rem; padding: 0 1rem; background: rgba(21, 32, 29, .1); color: var(--ink); font-size: 1rem; font-weight: 700; text-decoration: none; clip-path: polygon(0 6%, 100% 0, 97% 100%, 3% 94%); }
+
+/* 오늘의 쪽지 */
+.daily { margin: 1.8rem 1.25rem 0; padding: 1.3rem 1.3rem 1.2rem; background: #a9ccf3; color: var(--ink); clip-path: var(--clip); }
+.daily h2 { margin: 0; font-size: 1rem; }
+.daily h3 { margin: .4rem 0; font-size: 1.3rem; line-height: 1.35; }
+.daily p { margin: 0; }
+.daily .src { margin-top: .8rem; }
+.srclink:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }

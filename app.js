@@ -1,4 +1,5 @@
 import { CARDS, FIND, CHECKED } from './content.js';
+import { DAILY, CARE, MONEY } from './tips.js';
 import { numberSVG, tearClip, scraps } from './paper.js';
 
 const KEY = 'evermind.v1';
@@ -63,7 +64,7 @@ function home() {
   const id = current();
   if (!id) {
     return leaf(t, 'pink') + note('yellow', `<h1 tabindex="-1">정해진 장은 여기까지예요</h1>
-      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + trial();
+      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + daily(t) + trial();
   }
   const c = card(id);
   const plan = S.plan && S.plan.id === id ? parse(S.plan.date) : null;
@@ -74,13 +75,13 @@ function home() {
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
       <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${d.getDate()} ${isToday(d) ? '오늘' : WD[d.getDay()]}, ${long(d)}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
-      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + trial();
+      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + daily(t) + trial();
   }
 
   if (plan > t) {
     return leaf(t, prevColor()) + note(c.color, `<p class="when">${short(plan)}에 하기로 했어요</p><h1 tabindex="-1">${c.title}</h1>
       <p>그날 열면 이 쪽지가 기다리고 있어요.</p>${installer ? btn('휴대폰 첫 화면에 놓기', 'install', 'solid') : ''}`)
-      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + trial();
+      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + daily(t) + trial();
   }
 
   spoken = plain(c);
@@ -91,7 +92,7 @@ function home() {
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
     <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${helpers()}${link(c.more || '챙길 서류 보기', `#/card/${id}`, c.call ? 'paper' : 'solid')}`)
     + `<div class="pull">${btn(`<b>${c.done}</b><small>눌러도 되고, 아래로 당겨 뜯어도 돼요</small>`, 'done', 'light', 'data-pull')}</div>`
-    + `<div class="row">${btn('다른 날로', 'replan')}</div>` + trial();
+    + `<div class="row">${btn('다른 날로', 'replan')}</div>` + daily(t) + trial();
 }
 
 // 뜯은 장: 무엇을 언제 했는지 남는다
@@ -109,7 +110,7 @@ function tornView(t) {
   const body = next
     ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>오늘은 여기까지 해도 괜찮아요.</p><p>더 하실 수 있으면 다음 일을 볼 수 있어요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
-  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + kept() + trial();
+  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + kept() + daily(t) + trial();
 }
 
 function cardView(id) {
@@ -167,10 +168,35 @@ function allView() {
   }).join('')}</ol><div class="row more">${link('냉장고에 붙일 종이 뽑기', 'print.html', 'light')}</div>` + trial();
 }
 
-function findView() {
-  return `<h1 class="wall" tabindex="-1">어떤 일이 있으세요?</h1><div class="stack">${FIND.map((f) => `<details class="ask" data-q="${f.q}" ${opened.has(f.q) ? 'open' : ''} ${clip('b', 5)}><summary>${f.q}</summary><p>${f.a}</p><div class="row">${
-    (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div></details>`).join('')}</div>` + trial();
+// 찾아보기: 급한 일 / 돌보는 법 / 돈과 지원
+const SECTIONS = [['', '급한 일', '어떤 일이 있으세요?'], ['care', '돌보는 법', '이럴 땐 어떻게 하죠?'], ['money', '돈과 지원', '받을 수 있는 것']];
+const source = (x) => `<p class="src">근거: ${x.src}</p><a class="srclink" href="${encodeURI(x.url)}" ${ext}>${new URL(x.url).pathname === '/' ? '기관 누리집 열기' : '원문 열기'}</a>`;
+const items = (title, arr) => `<h3>${title}</h3><ul>${arr.map((v) => `<li>${v}</li>`).join('')}</ul>`;
+const fold = (key, title, inner) => `<details class="ask" data-q="${key}" ${opened.has(key) ? 'open' : ''} ${clip('b', 5)}><summary>${title}</summary>${inner}</details>`;
+
+function findView(sec = '') {
+  const [, , title] = SECTIONS.find(([k]) => k === sec) || SECTIONS[0];
+  const seg = `<nav class="seg" aria-label="찾아보기 갈래">${SECTIONS.map(([k, l]) => `<a href="#/find${k ? `/${k}` : ''}" ${k === sec ? 'aria-current="true"' : ''} ${clip('tb', 4)}>${l}</a>`).join('')}</nav>`;
+  let list;
+  if (sec === 'care') {
+    list = `<p class="wall">말 예시, 일부 방법, 병원에 갈 때의 일부는 이 사이트에서 적은 것이에요. 전문가 검토 전이에요.</p><div class="stack">${CARE.map((c) => fold(c.id, c.title,
+      `${items('이렇게 해 보세요', c.try)}${items('이건 피하세요', c.avoid)}<h3>이렇게 말해 보세요</h3><blockquote>“${c.say}”</blockquote><h3>병원에 갈 때</h3><p>${c.when}</p>${source(c)}`)).join('')}</div>`;
+  } else if (sec === 'money') {
+    list = `<p class="wall">금액과 조건은 해마다 바뀌어요. 신청 전에 꼭 확인하세요.</p><div class="stack">${MONEY.map((m) => fold(m.id, m.title,
+      `<p>${m.what}</p><h3>누가 받나요</h3><p>${m.who}</p><h3>어떻게 신청하나요</h3><p>${m.how}</p>${source(m)}`)).join('')}</div>`;
+  } else {
+    list = `<div class="stack">${FIND.map((f) => fold(f.q, f.q, `<p>${f.a}</p><div class="row">${
+      (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div>`)).join('')}</div>`;
+  }
+  return `${seg}<h1 class="wall" tabindex="-1">${title}</h1>${list}` + trial();
 }
+
+// 오늘의 쪽지: 날마다 하나
+const daily = (t) => {
+  const n = Math.round((t - new Date(2026, 0, 1)) / 86400000);
+  const x = DAILY[((n % DAILY.length) + DAILY.length) % DAILY.length];
+  return `<aside class="daily" ${clip('tb', 4)}><h2>오늘의 쪽지</h2><h3>${x.title}</h3><p>${x.body}</p>${source(x)}</aside>`;
+};
 
 function settingsView() {
   const size = (v, l) => `<button type="button" class="piece ${S.size === v ? 'light' : 'slip'}" data-act="size" data-v="${v}" aria-pressed="${S.size === v}" ${clip('r', 4)}><span>${l}</span></button>`;
@@ -225,7 +251,7 @@ function render(focus) {
   if (page === 'card') html = cardView(id);
   else if (!S.started) html = startView(page === 'start' ? Math.min(2, Number(id) || 0) : 0);
   else if (page === 'all') html = allView();
-  else if (page === 'find') html = findView();
+  else if (page === 'find') html = findView(id || '');
   else if (page === 'settings') html = settingsView();
   else html = home();
   if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : '');

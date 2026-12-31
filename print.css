@@ -1,0 +1,547 @@
+:root {
+  --wall: #15201d;
+  --leaf: #f7f7f4;
+  --ink: #15201d;
+  --slip: #2c3b36;
+  --mist: #c4cec8;
+  --red: #ee5a3c;
+  --blue: #6fa8e8;
+  --pink: #f6a493;
+  --yellow: #f2c443;
+  --teal: #3e8c78;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--wall);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 13pt;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  min-height: 100vh;
+}
+
+/* ---------- 화면 상단: 큰 '인쇄하기' 단추 하나 ---------- */
+.screen-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem 1.6rem;
+}
+
+.back-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.2rem;
+  padding: 0 1.2rem;
+  background: #2c3b36;
+  color: #f7f7f4;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+  clip-path: polygon(0 4%, 100% 0, 97% 100%, 2% 96%);
+}
+
+.print-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17rem;
+  min-height: 4.5rem;
+  padding: 0.9rem 3.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  cursor: pointer;
+  isolation: isolate;
+}
+
+.print-btn > span {
+  position: relative;
+  z-index: 1;
+}
+
+.print-btn-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transition: filter 0.14s ease;
+}
+
+.print-btn:hover .print-btn-bg {
+  filter: brightness(1.06);
+}
+
+.print-btn:active > span {
+  transform: translateY(1px);
+}
+
+.print-btn:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 6px;
+}
+
+/* ---------- 미리보기 무대 ---------- */
+.catalog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4rem;
+  padding: 0 1rem 4rem;
+}
+
+.noscript-msg {
+  color: var(--leaf);
+  text-align: center;
+  padding: 3rem 1.5rem;
+  font-size: 1.2rem;
+}
+
+/* ---------- A4 도록 판형 (210mm × 297mm) ---------- */
+.page {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  color: var(--ink);
+  padding: 13mm 15mm 13mm;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* 머리말 */
+.page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 3.2mm;
+  border-bottom: 1.6pt solid var(--ink);
+  flex-shrink: 0;
+}
+
+.page-title {
+  font-size: 25pt;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.head-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6mm;
+  font-size: 13pt;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.folio {
+  font-weight: 700;
+}
+
+/* 1쪽: 날짜별 찢은 색종이 추상 구성 도판 */
+.art-plate {
+  margin-top: 4.5mm;
+  margin-bottom: 4.5mm;
+  flex-shrink: 0;
+}
+
+.art-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 208;
+  isolation: isolate;
+}
+
+.art-piece {
+  mix-blend-mode: multiply;
+}
+
+.art-solid {
+  mix-blend-mode: normal;
+}
+
+/* 1쪽: 할 일 카드 5장 순서 */
+.steps {
+  list-style: none;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 0.75pt solid var(--ink);
+  min-height: 0;
+}
+
+.step-item {
+  display: grid;
+  grid-template-columns: 16mm 1fr 6mm;
+  column-gap: 4mm;
+  align-items: start;
+  padding: 4mm 0 3.8mm;
+  border-bottom: 0.75pt solid var(--ink);
+}
+
+.step-item:last-child {
+  border-bottom: 1.2pt solid var(--ink);
+}
+
+.step-mark {
+  display: flex;
+  align-items: flex-start;
+  gap: 3mm;
+  padding-top: 0.5mm;
+}
+
+.step-swatch {
+  display: block;
+  width: 3.4mm;
+  height: 14mm;
+  flex-shrink: 0;
+  margin-top: 0.6mm;
+}
+
+.step-num {
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.step-body {
+  min-width: 0;
+}
+
+.step-title {
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.step-say-lead {
+  margin-top: 1.8mm;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.step-say {
+  margin-top: 1mm;
+  font-size: 13.5pt;
+  font-weight: 500;
+  line-height: 1.46;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  border-left: 1.8pt solid var(--ink);
+  padding-left: 3.5mm;
+}
+
+.step-check {
+  width: 5mm;
+  height: 5mm;
+  border: 1.3pt solid var(--ink);
+  margin-top: 1.5mm;
+  justify-self: end;
+}
+
+/* 2쪽: 상황별 전화번호 목록 */
+.find-list {
+  list-style: none;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-top: 1mm;
+  min-height: 0;
+}
+
+.find-item {
+  display: grid;
+  grid-template-columns: 1fr 62mm;
+  column-gap: 7mm;
+  align-items: center;
+  padding: 2.8mm 0;
+  border-bottom: 0.75pt solid var(--ink);
+}
+
+.find-item:last-child {
+  border-bottom: 1.2pt solid var(--ink);
+}
+
+.find-text {
+  min-width: 0;
+}
+
+.find-q {
+  font-size: 15.5pt;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.find-a {
+  margin-top: 1.2mm;
+  font-size: 13pt;
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.find-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2mm;
+  text-align: right;
+}
+
+.tel-entry {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: auto;
+  min-width: 28mm;
+}
+
+.tel-entry.urgent {
+  background: var(--ink);
+  color: #ffffff;
+  padding: 2.6mm 4mm 2.8mm;
+  width: 100%;
+  align-items: flex-end;
+}
+
+.tel-entry.urgent .tel-num {
+  color: #ffffff;
+  font-size: 27pt;
+  line-height: 1.0;
+}
+
+.tel-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2.4mm;
+}
+
+.tel-role {
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.tel-num {
+  font-size: 21pt;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tel-bar {
+  display: block;
+  width: 100%;
+  height: 2.4mm;
+  margin-top: 0.7mm;
+}
+
+.card-refs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.6mm;
+  width: 100%;
+}
+
+.card-ref {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 2.2mm;
+  align-items: baseline;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+  border-left: 2pt solid var(--ink);
+  padding-left: 2.6mm;
+}
+
+.card-ref-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2쪽 하단 판권 */
+.colophon {
+  margin-top: 3.8mm;
+  flex-shrink: 0;
+}
+
+.colophon-ribbon {
+  display: block;
+  width: 100%;
+  height: 3.2mm;
+  margin-bottom: 2.6mm;
+}
+
+.colophon-note {
+  font-size: 13pt;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.colophon-meta {
+  margin-top: 1.8mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6mm;
+  font-size: 12pt;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* 작은 화면에서 미리보기 축소 없이 읽기 쉽게 */
+@media screen and (max-width: 230mm) {
+  .page {
+    width: 100%;
+    max-width: 210mm;
+    height: auto;
+    min-height: 0;
+    padding: 1.6rem 1.25rem;
+  }
+
+  .page-head {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .step-item {
+    grid-template-columns: 3.4rem 1fr 1.5rem;
+  }
+
+  .find-item {
+    grid-template-columns: 1fr;
+    row-gap: 0.75rem;
+  }
+
+  .find-contact {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .tel-entry {
+    align-items: flex-start;
+  }
+
+  .card-refs {
+    align-items: flex-start;
+  }
+
+  .colophon-meta {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- 인쇄 설정 (A4 두 쪽) ---------- */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .screen-bar {
+    display: none !important;
+  }
+
+  .catalog {
+    display: block;
+    padding: 0;
+    gap: 0;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    max-width: none;
+    margin: 0;
+    padding: 13mm 15mm 12mm;
+    background: #ffffff;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .page:not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

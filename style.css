@@ -70,6 +70,8 @@ blockquote { font-size: 1.15rem; line-height: 1.6; text-wrap: pretty; }
 
 .row { display: flex; gap: .5rem; margin: 1.1rem 1.25rem 0; }
 .row > * { flex: 1 1 0; min-width: 0; }
+.row.more { margin-top: 1.8rem; }
+.row.more > * { min-height: 4rem; }
 .note .row { margin: 1rem 0 0; }
 .trial { margin: 1.4rem 1.5rem 0; color: #8fa097; font-size: 1rem; line-height: 1.5; text-align: center; text-wrap: balance; }
 html[data-size='l'] .row, html[data-size='xl'] .row { flex-direction: column; }

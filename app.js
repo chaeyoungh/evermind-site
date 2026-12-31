@@ -164,7 +164,7 @@ function allView() {
       <p class="state">${done ? '뜯은 장' : id === cur ? '지금 할 일' : '아직'}</p>
       <h2>${c.title}</h2>
       <div class="row">${link('자세히', `#/card/${id}`, 'paper')}${done ? btn('다시 붙이기', 'restore', 'paper', `data-id="${id}"`) : btn('했어요', 'mark', 'paper', `data-id="${id}"`)}</div></li>`;
-  }).join('')}</ol>` + trial();
+  }).join('')}</ol><div class="row more">${link('냉장고에 붙일 종이 뽑기', 'print.html', 'light')}</div>` + trial();
 }
 
 function findView() {

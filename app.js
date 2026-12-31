@@ -1,5 +1,6 @@
-import { CARDS, FIND, CHECKED } from './content.js';
+import { CARDS, FIND, CHECKED, CENTER_SEARCH } from './content.js';
 import { DAILY, CARE, MONEY } from './tips.js';
+import { QA, LTC, VISIT } from './more.js';
 import { numberSVG, tearClip, scraps } from './paper.js';
 
 const KEY = 'evermind.v1';
@@ -72,7 +73,7 @@ function watch(t) {
     const n = Math.max(1, Math.round((t - parse(S.on.ra)) / 86400000) + 1);
     out.push([`장기요양 신청한 지 ${n}일째`, '신청서를 낸 날부터 30일 안에 등급을 정하는 것이 원칙이에요. 더 늦어질 수도 있어요.']);
   }
-  return out.map(([h, p]) => `<aside class="watch" ${clip('tb', 4)}><h2>${h}</h2><p>${p}</p></aside>`).join('');
+  return out.map(([h, p]) => `<div class="watch" ${clip('tb', 4)}><h2>${h}</h2><p>${p}</p></div>`).join('');
 }
 
 function extras(t) {
@@ -87,7 +88,9 @@ function extras(t) {
   const quick = sect('이럴 땐 어떻게 하죠', `<div class="tiles">${QUICK.map((k, i) => tile('care', k, CARE.find((x) => x.id === k).title, ['pink', 'blue', 'yellow'][i % 3])).join('')}</div>`);
   const paid = sect('받을 수 있는 것', `<div class="tiles">${PAID.map(([k, label], i) => tile('money', k, label, ['yellow', 'white', 'blue', 'pink'][i])).join('')}</div>`);
   const tels = sect('바로 거는 전화', `<ul class="tels">${TELS.map(([n, num, when]) => `<li><a href="tel:${num.replace(/-/g, '')}" ${clip('lr', 3)}><span>${n}<small>${when}</small></span><b>${num}</b></a></li>`).join('')}</ul>`);
-  return watch(t) + bring + why + path + daily(t) + quick + paid + tels;
+  const center = `<div class="row more">${link('우리 동네 치매안심센터 찾기', CENTER_SEARCH, 'light', ext)}</div>`;
+  const visit = VISIT && (id === 'ma' || (S.done.ra && !S.done.ma)) ? `<div class="row more">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` : '';
+  return watch(t) + visit + bring + why + path + daily(t) + quick + paid + tels + center;
 }
 
 function home() {
@@ -107,7 +110,7 @@ function home() {
     const isToday = (d) => iso(d) === iso(t);
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
-      <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${d.getDate()} ${isToday(d) ? '오늘' : WD[d.getDay()]}, ${long(d)}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
+      <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} ><span><b>${d.getDate()}</b> <em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em><i class="sr">, ${long(d)}</i></span></button>`).join('')}</div>`)
       + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + extras(t) + trial();
   }
 
@@ -201,27 +204,95 @@ function allView() {
   }).join('')}</ol><div class="row more">${link('냉장고에 붙일 종이 뽑기', 'print.html', 'light')}</div>` + trial();
 }
 
-// 찾아보기: 급한 일 / 돌보는 법 / 돈과 지원
-const SECTIONS = [['', '급한 일', '어떤 일이 있으세요?'], ['care', '돌보는 법', '이럴 땐 어떻게 하죠?'], ['money', '돈과 지원', '받을 수 있는 것']];
+// 찾아보기: 갈래별로 보거나, 말하듯 검색한다
+const SECTIONS = [['', '급한 일', '어떤 일이 있으세요?'], ['care', '돌보는 법', '이럴 땐 어떻게 하죠?'], ['ltc', '장기요양', '장기요양, 무엇부터 볼까요?'],
+  ['agency', '돌봄 기관', '맡길 곳을 고를 때'], ['family', '가족과 나', '혼자 버티지 않게'], ['money', '돈과 지원', '받을 수 있는 것']];
+const CAT = { 증상: 'care', 안전: 'care', 등급: 'ltc', 기관: 'agency', 가족: 'family', 돈: 'money' };
 const source = (x) => `<p class="src">근거: ${x.src}</p><a class="srclink" href="${encodeURI(x.url)}" ${ext}>${new URL(x.url).pathname === '/' ? '기관 누리집 열기' : '원문 열기'}</a>`;
 const items = (title, arr) => `<h3>${title}</h3><ul>${arr.map((v) => `<li>${v}</li>`).join('')}</ul>`;
 const fold = (key, title, inner) => `<details class="ask" data-q="${key}" ${opened.has(key) ? 'open' : ''} ${clip('b', 5)}><summary>${title}</summary>${inner}</details>`;
+const calls = (list) => `<div class="row">${list.map(([l, n]) => link(l, `tel:${n.replace(/-/g, '')}`, 'solid')).join('')}</div>`;
+
+const showFind = (f) => fold(f.q, f.q, `<p>${f.a}</p><div class="row">${
+  (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div>`);
+const showCare = (c) => fold(c.id, c.title,
+  `${items('이렇게 해 보세요', c.try)}${items('이건 피하세요', c.avoid)}<h3>이렇게 말해 보세요</h3><blockquote>“${c.say}”</blockquote><h3>병원에 갈 때</h3><p>${c.when}</p>${source(c)}`);
+const showMoney = (m) => fold(m.id, m.title, `<p>${m.what}</p><h3>누가 받나요</h3><p>${m.who}</p><h3>어떻게 신청하나요</h3><p>${m.how}</p>${source(m)}`);
+const showQA = (x) => fold(x.id, x.q, `<p class="lead">${x.short}</p>${items('할 일', x.steps)}${
+  x.say ? `<h3>이렇게 말해 보세요</h3><blockquote>“${x.say}”</blockquote>` : ''}${
+  x.warn ? `<p class="warn">${x.warn}</p>` : ''}${x.tel?.length ? calls(x.tel) : ''}<p class="src">말 예시와 행동 제안은 이 사이트에서 적었어요. 아래는 제도 내용의 근거예요.</p>${source(x)}`);
+
+// 검색: 보호자가 쓰는 말로도 걸리게 낱말을 더해 둔다
+const ALIAS = { s01: '잠 수면 낮밤 새벽 안자', s02: '도둑 의심 돈 지갑 망상 훔쳤 훔친 가져갔', s03: '반복 또 계속 물어', s04: '목욕 샤워 안씻', s05: '밥 식사 삼킴 사레 안먹', s06: '배회 나가 귀가 집', s07: '폭력 때려 욕 소리 난폭', s08: '병원 검사 진료 거부', s09: '운전 차 면허', s10: '약 복용 뱉', m01: '약값 치료비 병원비', m02: '산정특례 병원비', m03: '요양 등급 방문요양 요양원', m04: '세금 연말정산 공제', m05: '휴가 쉬고 지쳐', m06: '기저귀 물품', m07: '실종 길 gps 위치', m08: '후견 통장 재산', m09: '통장 재산 돈관리' };
+const textOf = (o) => Object.values(o).flat(2).filter((v) => typeof v === 'string').join(' ');
+const flat = (s) => s.toLowerCase().replace(/\s+/g, '');
+const INDEX = [
+  ...FIND.map((x) => ({ title: x.q, body: textOf(x), show: () => showFind(x) })),
+  ...CARE.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showCare(x) })),
+  ...MONEY.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showMoney(x) })),
+  ...QA.map((x) => ({ title: x.q, body: textOf(x), show: () => showQA(x) })),
+  ...(VISIT ? [{ title: '방문조사 메모 만들기', body: '방문조사 조사원 등급 적어 두기 메모', show: () => `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` }] : []),
+].map((e) => ({ ...e, t: flat(e.title), b: flat(e.body) }));
+function search(q) {
+  const words = q.trim().split(/\s+/).filter(Boolean).map((w) => flat(w.length > 2 ? w.replace(/(은|는|이|가|을|를|에|요|해요|하세요)$/, '') : w));
+  if (!words.length) return [];
+  const rank = (list) => INDEX.map((e) => ({ e, n: list.reduce((s, w) => s + (e.t.includes(w) ? 3 : e.b.includes(w) ? 1 : 0), 0), all: list.every((w) => e.b.includes(w) || e.t.includes(w)) }))
+    .filter((r) => r.n).sort((a, b) => b.all - a.all || b.n - a.n).slice(0, 8).map((r) => r.e);
+  const hit = rank(words);
+  // 말끝이 달라 못 찾았으면 앞 두 글자로 다시 본다
+  return hit.length ? hit : rank(words.filter((w) => w.length > 2).map((w) => w.slice(0, 2)));
+}
+let query = '';
+const found = () => {
+  const list = search(query);
+  return list.length ? `<p class="wall count" role="status">${list.length}개를 찾았어요</p><div class="stack">${list.map((e) => e.show()).join('')}</div>`
+    : `<p class="wall count" role="status">찾지 못했어요. 다른 말로 적거나 상담 전화에 물어보세요.</p>${calls([['상담 1899-9988', '1899-9988']])}`;
+};
+
+// 장기요양 비용: 등급을 누르면 한도와 내는 돈
+let grade = null;
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const calc = () => {
+  if (!LTC) return '';
+  const data = LTC.next && today().getFullYear() >= LTC.next.year ? { ...LTC, ...LTC.next } : LTC;
+  const g = data.limits.find((x) => x.grade === grade);
+  const out = g ? `<p class="sum"><span>한 달에 쓸 수 있는 한도</span><b>${won(g.monthly)}</b></p><p class="sum"><span>다 쓰면 내는 돈 (${LTC.rate_home}%)</span><b>약 ${won(Math.floor((g.monthly * LTC.rate_home) / 100 / 10) * 10)}</b></p>` : '<p>등급을 누르면 보여요.</p>';
+  return `<section class="calc" ${clip('tb', 5)} aria-labelledby="calc-h"><h2 id="calc-h">집에서 받는 돌봄, 얼마나 내나요</h2><div class="grades" role="group">${
+    data.limits.map((x) => `<button type="button" data-act="grade" data-v="${x.grade}" aria-pressed="${x.grade === grade}">${x.grade.replace('지원등급', '지원')}</button>`).join('')}</div>
+    <div aria-live="polite">${out}</div><p class="small">${data.year}년 금액이에요. ${LTC.note}</p>${source(data)}</section>`;
+};
 
 function findView(sec = '') {
   const [, , title] = SECTIONS.find(([k]) => k === sec) || SECTIONS[0];
+  const box = `<form class="finder" role="search"><label for="finder">말하듯 찾아보세요</label><input id="finder" type="search" value="${esc(query)}" placeholder="예: 밤에 안 자요" autocomplete="off" enterkeyhint="search"></form>`;
   const seg = `<nav class="seg" aria-label="찾아보기 갈래">${SECTIONS.map(([k, l]) => `<a href="#/find${k ? `/${k}` : ''}" ${k === sec ? 'aria-current="true"' : ''} ${clip('tb', 4)}>${l}</a>`).join('')}</nav>`;
+  const qa = QA.filter((x) => CAT[x.cat] === sec).map(showQA).join('');
   let list;
-  if (sec === 'care') {
-    list = `<p class="wall">말 예시, 일부 방법, 병원에 갈 때의 일부는 이 사이트에서 적은 것이에요. 전문가 검토 전이에요.</p><div class="stack">${CARE.map((c) => fold(c.id, c.title,
-      `${items('이렇게 해 보세요', c.try)}${items('이건 피하세요', c.avoid)}<h3>이렇게 말해 보세요</h3><blockquote>“${c.say}”</blockquote><h3>병원에 갈 때</h3><p>${c.when}</p>${source(c)}`)).join('')}</div>`;
-  } else if (sec === 'money') {
-    list = `<p class="wall">금액과 조건은 해마다 바뀌어요. 신청 전에 꼭 확인하세요.</p><div class="stack">${MONEY.map((m) => fold(m.id, m.title,
-      `<p>${m.what}</p><h3>누가 받나요</h3><p>${m.who}</p><h3>어떻게 신청하나요</h3><p>${m.how}</p>${source(m)}`)).join('')}</div>`;
-  } else {
-    list = `<div class="stack">${FIND.map((f) => fold(f.q, f.q, `<p>${f.a}</p><div class="row">${
-      (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div>`)).join('')}</div>`;
-  }
-  return `${seg}<h1 class="wall" tabindex="-1">${title}</h1>${list}` + trial();
+  if (sec === 'care') list = `<p class="wall">말 예시, 일부 방법, 병원에 갈 때의 일부는 이 사이트에서 적은 것이에요. 전문가 검토 전이에요.</p><div class="stack">${CARE.map(showCare).join('')}${qa}</div>`;
+  else if (sec === 'money') list = `<p class="wall">금액과 조건은 해마다 바뀌어요. 신청 전에 꼭 확인하세요.</p><div class="stack">${MONEY.map(showMoney).join('')}${qa}</div>`;
+  else if (sec === 'ltc') list = `${calc()}${VISIT ? `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` : ''}<div class="stack">${qa}</div>`;
+  else if (sec) list = `<div class="stack">${qa}</div>`;
+  else list = `<div class="stack">${FIND.map(showFind).join('')}</div>`;
+  const inner = `${seg}<h1 class="wall" tabindex="-1">${title}</h1>${list}`;
+  return `${box}<div id="found">${query ? found() : ''}</div><div id="browse" ${query ? 'hidden' : ''}>${inner}</div>` + trial();
+}
+
+// 방문조사 메모: 평소 모습을 눌러 두고, 조사하는 날 보여 준다
+const memo = () => VISIT.groups.map((g, i) => ({ title: g.title, items: g.items.filter((_, k) => S.visit?.[`${i}.${k}`]) })).filter((g) => g.items.length);
+function visitView() {
+  if (!VISIT) return findView('ltc');
+  const picked = memo();
+  const n = picked.reduce((s, g) => s + g.items.length, 0);
+  shared = `방문조사 때 말할 평소 모습\n${picked.map((g) => `\n[${g.title}]\n${g.items.map((v) => `- ${v}`).join('\n')}`).join('\n')}`;
+  sharedPath = '#/visit';
+  spoken = picked.flatMap((g) => g.items).join('. ');
+  return `${back()}<h1 class="wall" tabindex="-1">방문조사 메모</h1><p class="wall">최근 한 달의 평소 모습을 눌러 두세요. 조사 날 괜찮아 보여도 이 목록을 보여 주세요.</p>
+    <div class="stack">${VISIT.groups.map((g, i) => { const c = g.items.filter((_, k) => S.visit?.[`${i}.${k}`]).length; return fold(`v${i}`, `${g.title} <span class="picked">${c ? `${c}개` : ''}</span>`, `<div class="memo" role="group" aria-label="${g.title}">${g.items.map((v, k) => {
+      const key = `${i}.${k}`;
+      return `<button type="button" data-act="memo" data-v="${key}" aria-pressed="${!!S.visit?.[key]}" ${clip('r', 3)}>${v}</button>`;
+    }).join('')}</div>`); }).join('')}</div>
+    <p class="wall" aria-live="polite"><strong>${n}개를 골랐어요.</strong> 이 휴대폰에만 저장돼요.</p>
+    ${n ? `<div class="row">${helpers()}</div>` : ''}<div class="wall">${source(VISIT)}</div>` + trial();
 }
 
 // 오늘의 쪽지: 날마다 하나
@@ -286,8 +357,9 @@ function render(focus) {
   else if (page === 'all') html = allView();
   else if (page === 'find') html = findView(id || '');
   else if (page === 'settings') html = settingsView();
+  else if (page === 'visit') html = visitView();
   else html = home();
-  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : '');
+  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : page === 'visit' ? 'find' : '');
   const scene = `${location.hash}|${S.started}|${S.torn}|${current()}|${S.plan?.date}`;
   $.classList.toggle('enter', scene !== lastScene);
   lastScene = scene;
@@ -333,6 +405,8 @@ const ACT = {
   toStep2: () => { location.hash = '#/start/2'; },
   urgent: (v) => { S.urgent = v === '1'; S.started = true; history.replaceState(null, '', location.pathname + location.search); redraw(); scrollTo(0, 0); },
   jump: (_, el) => { opened.add(el.dataset.k); goTo = el.dataset.k; location.hash = `#/find/${el.dataset.sec}`; },
+  grade: (v) => { grade = v; render(false); $.querySelector(`[data-act="grade"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  memo: (v) => { S.visit = { ...S.visit, [v]: !S.visit?.[v] }; const y = scrollY; save(); render(false); scrollTo(0, y); $.querySelector(`[data-act="memo"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   pick: (_, el) => { S.plan = { id: current(), date: el.dataset.date }; redraw(); },
   later: () => { S.plan = { id: current(), date: iso(workdays(add(today(), 7), 1)[0]) }; redraw(); },
   install: () => { installer?.prompt(); installer = null; render(false); },
@@ -376,8 +450,12 @@ addEventListener('hashchange', (e) => {
     scrollTo(0, from.startsWith('#/card') ? spots.get(location.hash) || 0 : 0);
     if (goTo) { $.querySelector(`[data-q="${goTo}"]`)?.scrollIntoView({ block: 'start' }); goTo = null; }
   };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(draw);
-  else draw();
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // 빠르게 두 번 누르면 앞의 전환은 건너뛴다. 오류가 아니다
+    const tr = document.startViewTransition(draw);
+    tr.ready.catch(() => {});
+    tr.finished.catch(() => {});
+  } else draw();
 });
 
 // 당겨 뜯기: 단추를 아래로 끌면 쪽지가 따라 내려오다가 뜯긴다
@@ -410,6 +488,13 @@ $.addEventListener('click', (e) => {
   num.classList.remove('again');
   void num.getBoundingClientRect();
   num.classList.add('again');
+});
+$.addEventListener('submit', (e) => { e.preventDefault(); document.activeElement?.blur(); });
+$.addEventListener('input', (e) => {
+  if (e.target.id !== 'finder') return;
+  query = e.target.value;
+  document.getElementById('found').innerHTML = query.trim() ? found() : '';
+  document.getElementById('browse').hidden = !!query.trim();
 });
 $.addEventListener('toggle', (e) => { const q = e.target.dataset?.q; if (q) opened[e.target.open ? 'add' : 'delete'](q); }, true);
 render(false);

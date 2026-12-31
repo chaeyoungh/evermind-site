@@ -57,6 +57,39 @@ const note = (color, body) => `<section class="note ${color}" ${clip('tb', 7)}>$
 const prevColor = () => { const i = order().indexOf(current()); return i > 0 ? CARDS[order()[i - 1]].color : 'blue'; };
 
 // ---------- 화면 ----------
+// ---------- 오늘 화면 아래쪽: 할 일 하나 뒤에 붙는 것들 ----------
+const TELS = [['치매상담콜센터', '1899-9988', '아침 7시부터 밤 10시까지'], ['건강보험공단', '1577-1000', '장기요양 문의'], ['보건복지상담센터', '129', '복지 전반']];
+const QUICK = ['s01', 's07', 's02', 's06', 's03', 's09'];
+const PAID = [['m01', '치매 약값 지원'], ['m02', '산정특례'], ['m03', '장기요양보험'], ['m04', '세금 추가공제']];
+const sect = (title, body, cls = '') => `<section class="more-sec ${cls}"><h2 class="wall">${title}</h2>${body}</section>`;
+const tile = (sec, k, label, color) => `<button type="button" class="tile ${color}" data-act="jump" data-sec="${sec}" data-k="${k}" ${clip('tb', 4)}>${label}</button>`;
+
+// 기한이나 기다리는 일이 있을 때만
+function watch(t) {
+  const out = [];
+  if (!isDone('ga') && (S.when === 'week' || S.when === 'month')) out.push(['산정특례는 기한이 있어요', '확진일부터 30일 안에 신청하면 확진일부터 적용돼요. 대상인지 병원에 먼저 물어보세요.']);
+  if (S.done.ra && !S.done.ma && S.on?.ra) {
+    const n = Math.max(1, Math.round((t - parse(S.on.ra)) / 86400000) + 1);
+    out.push([`장기요양 신청한 지 ${n}일째`, '신청서를 낸 날부터 30일 안에 등급을 정하는 것이 원칙이에요. 더 늦어질 수도 있어요.']);
+  }
+  return out.map(([h, p]) => `<aside class="watch" ${clip('tb', 4)}><h2>${h}</h2><p>${p}</p></aside>`).join('');
+}
+
+function extras(t) {
+  const id = current();
+  const c = id && card(id);
+  const bring = c?.bring?.length ? sect('챙길 것', `<ul class="bring" ${clip('tb', 4)}>${c.bring.map((v) => `<li>${v}</li>`).join('')}</ul>`) : '';
+  const why = c?.why?.length ? sect('왜 지금 하나요', `<div class="why">${c.why.map((v) => `<p>${v}</p>`).join('')}</div>`) : '';
+  const path = sect('내 순서', `<ol class="path">${order().map((k) => {
+    const state = isDone(k) ? 'done' : k === id ? 'now' : 'next';
+    return `<li class="${state}"><a href="#/card/${k}" ${clip('r', 3)}><span>${card(k).title}</span><em>${state === 'done' ? '했어요' : state === 'now' ? '지금' : '다음에'}</em></a></li>`;
+  }).join('')}</ol>`);
+  const quick = sect('이럴 땐 어떻게 하죠', `<div class="tiles">${QUICK.map((k, i) => tile('care', k, CARE.find((x) => x.id === k).title, ['pink', 'blue', 'yellow'][i % 3])).join('')}</div>`);
+  const paid = sect('받을 수 있는 것', `<div class="tiles">${PAID.map(([k, label], i) => tile('money', k, label, ['yellow', 'white', 'blue', 'pink'][i])).join('')}</div>`);
+  const tels = sect('바로 거는 전화', `<ul class="tels">${TELS.map(([n, num, when]) => `<li><a href="tel:${num.replace(/-/g, '')}" ${clip('lr', 3)}><span>${n}<small>${when}</small></span><b>${num}</b></a></li>`).join('')}</ul>`);
+  return watch(t) + bring + why + path + daily(t) + quick + paid + tels;
+}
+
 function home() {
   const t = today();
   if (S.torn && S.tornOn !== iso(t)) S.torn = null; // 뜯은 화면은 그날만
@@ -64,7 +97,7 @@ function home() {
   const id = current();
   if (!id) {
     return leaf(t, 'pink') + note('yellow', `<h1 tabindex="-1">정해진 장은 여기까지예요</h1>
-      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + daily(t) + trial();
+      <p>더 필요한 일이 있으면 상황별 찾기를 눌러 보세요.</p>${link('상황별 찾기', '#/find', 'solid')}`) + extras(t) + trial();
   }
   const c = card(id);
   const plan = S.plan && S.plan.id === id ? parse(S.plan.date) : null;
@@ -75,13 +108,13 @@ function home() {
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
       <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${d.getDate()} ${isToday(d) ? '오늘' : WD[d.getDay()]}, ${long(d)}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
-      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + daily(t) + trial();
+      + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + extras(t) + trial();
   }
 
   if (plan > t) {
     return leaf(t, prevColor()) + note(c.color, `<p class="when">${short(plan)}에 하기로 했어요</p><h1 tabindex="-1">${c.title}</h1>
       <p>그날 열면 이 쪽지가 기다리고 있어요.</p>${installer ? btn('휴대폰 첫 화면에 놓기', 'install', 'solid') : ''}`)
-      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + daily(t) + trial();
+      + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + extras(t) + trial();
   }
 
   spoken = plain(c);
@@ -92,7 +125,7 @@ function home() {
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
     <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${helpers()}${link(c.more || '챙길 서류 보기', `#/card/${id}`, c.call ? 'paper' : 'solid')}`)
     + `<div class="pull">${btn(`<b>${c.done}</b><small>눌러도 되고, 아래로 당겨 뜯어도 돼요</small>`, 'done', 'light', 'data-pull')}</div>`
-    + `<div class="row">${btn('다른 날로', 'replan')}</div>` + daily(t) + trial();
+    + `<div class="row">${btn('다른 날로', 'replan')}</div>` + extras(t) + trial();
 }
 
 // 뜯은 장: 무엇을 언제 했는지 남는다
@@ -110,7 +143,7 @@ function tornView(t) {
   const body = next
     ? `<h1 tabindex="-1">한 장 뜯었어요</h1><p>오늘은 여기까지 해도 괜찮아요.</p><p>더 하실 수 있으면 다음 일을 볼 수 있어요.</p>${btn('다음 일 지금 보기', 'next', 'solid')}`
     : `<h1 tabindex="-1">다 뜯었어요</h1><p>정해진 장은 여기까지예요.</p>${btn('확인했어요', 'next', 'solid')}`;
-  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + kept() + daily(t) + trial();
+  return leaf(t, CARDS[S.torn].color) + note('paperwhite', body) + `<div class="row">${btn('방금 것 다시 붙이기', 'undo')}</div>` + kept() + extras(t) + trial();
 }
 
 function cardView(id) {
@@ -299,6 +332,7 @@ const ACT = {
   toggle: (v) => { S.done[v] = !S.done[v]; if (v === 'ma' && S.done.ma) S.done.ra = true; save(); render(false); $.querySelector(`[data-act="toggle"][data-v="${v}"]`)?.focus(); },
   toStep2: () => { location.hash = '#/start/2'; },
   urgent: (v) => { S.urgent = v === '1'; S.started = true; history.replaceState(null, '', location.pathname + location.search); redraw(); scrollTo(0, 0); },
+  jump: (_, el) => { opened.add(el.dataset.k); goTo = el.dataset.k; location.hash = `#/find/${el.dataset.sec}`; },
   pick: (_, el) => { S.plan = { id: current(), date: el.dataset.date }; redraw(); },
   later: () => { S.plan = { id: current(), date: iso(workdays(add(today(), 7), 1)[0]) }; redraw(); },
   install: () => { installer?.prompt(); installer = null; render(false); },
@@ -329,6 +363,7 @@ $.addEventListener('click', (e) => {
 });
 // 목록에서 자세한 장을 보고 돌아오면 보던 자리로
 let moves = 0;
+let goTo = null; // 오늘 화면에서 고른 항목을 펼친 채로 보여 준다
 const spots = new Map();
 history.scrollRestoration = 'manual';
 addEventListener('hashchange', (e) => {
@@ -336,7 +371,11 @@ addEventListener('hashchange', (e) => {
   const from = new URL(e.oldURL).hash;
   spots.set(from, scrollY);
   hush();
-  const draw = () => { render(true); scrollTo(0, from.startsWith('#/card') ? spots.get(location.hash) || 0 : 0); };
+  const draw = () => {
+    render(true);
+    scrollTo(0, from.startsWith('#/card') ? spots.get(location.hash) || 0 : 0);
+    if (goTo) { $.querySelector(`[data-q="${goTo}"]`)?.scrollIntoView({ block: 'start' }); goTo = null; }
+  };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(draw);
   else draw();
 });

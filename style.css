@@ -28,9 +28,9 @@ h1:focus { outline: none; }
 .nail { position: absolute; top: 1.6rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ink); }
 .nail.l { left: calc(50% - 3rem); } .nail.r { left: calc(50% + 2.4rem); }
 .month, .weekday { font-size: 1.3rem; line-height: 1.3; }
-.num { display: block; margin: .4rem auto .6rem; height: clamp(6rem, 19svh, 12rem); max-width: 86%; isolation: isolate; }
+.num { display: block; margin: .4rem auto .6rem; height: clamp(5rem, 15.5svh, 11rem); max-width: 86%; isolation: isolate; }
 .num path { mix-blend-mode: multiply; }
-html[data-size='l'] .num, html[data-size='xl'] .num { height: clamp(5rem, 18svh, 11rem); }
+html[data-size='l'] .num, html[data-size='xl'] .num { height: clamp(3.5rem, 11svh, 9rem); }
 /* 처음 묻는 화면은 날짜를 작게 */
 .leaf.small { padding: 2.6rem 1rem 2.6rem; }
 .leaf.small .num { height: 5.5rem; margin: .2rem auto .3rem; }
@@ -192,3 +192,4 @@ details[open] > summary::after { content: '−'; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (min-width: 34rem) { main { padding-top: 1.5rem; } }
 .sheet .piece.paper { --bg: #dfe4e0; }
+.sheet ul + p { margin-top: 1.1rem; }

@@ -73,7 +73,7 @@ function home() {
     const isToday = (d) => iso(d) === iso(t);
     return leaf(t, prevColor()) + note(c.color, `<h1 tabindex="-1">${c.title}</h1><p>${c.hint}</p>
       <h2 id="pick">언제 하실래요?</h2>
-      <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${long(d)}${isToday(d) ? ', 오늘' : ''}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
+      <div class="days" role="group" aria-labelledby="pick">${days.map((d) => `<button type="button" class="mini" data-act="pick" data-date="${iso(d)}" ${clip('t', 4)} aria-label="${d.getDate()} ${isToday(d) ? '오늘' : WD[d.getDay()]}, ${long(d)}"><span><b>${d.getDate()}</b><em>${isToday(d) ? '오늘' : WD[d.getDay()]}</em></span></button>`).join('')}</div>`)
       + `<div class="row">${btn('이미 했어요', 'already')}${btn('다음 주에 할래요', 'later')}</div>` + trial();
   }
 

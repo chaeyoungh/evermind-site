@@ -2,11 +2,13 @@ import { CARDS, FIND, CHECKED, CENTER_SEARCH } from './content.js';
 import { DAILY, CARE, MONEY } from './tips.js';
 import { QA as FIRST, LTC, VISIT } from './more.js';
 import { MORE, STAGES, ASK, TOUR, CARE_LTC, WORDS } from './info.js';
+import { EXTRA, APPLY, SHARE, ME, PHONES, HOMES, KEYS } from './extra.js';
 import { CENTERS } from './centers.js';
+import { RIDES } from './rides.js';
 import { numberSVG, tearClip, scraps } from './paper.js';
 import { picto } from './pictos.js';
 
-const QA = [...FIRST, ...MORE];
+const QA = [...FIRST, ...MORE, ...EXTRA];
 const KEY = 'evermind.v1';
 const $ = document.getElementById('app');
 const WD = '일월화수목금토';
@@ -77,6 +79,12 @@ function watch(t) {
     const n = Math.max(1, Math.round((t - parse(S.on.ra)) / 86400000) + 1);
     out.push([`장기요양 신청한 지 ${n}일째`, '신청서를 낸 날부터 30일 안에 등급을 정하는 것이 원칙이에요. 더 늦어질 수도 있어요.']);
   }
+  if (S.expire) {
+    const end = parse(S.expire), from = add(end, -90), last = add(end, -30);
+    if (t > end) out.push(['적어 둔 등급 기간이 끝났어요', '새 인정서를 받으셨으면 찾아보기의 장기요양에서 날짜를 바꿔 주세요. 아직이면 공단 1577-1000에 전화하세요.']);
+    else if (t > last) out.push(['갱신 신청 기한이 지났어요', `등급은 ${long(end)}에 끝나요. 공단 1577-1000에 지금 전화하세요.`]);
+    else if (t >= from) out.push(['등급 갱신을 신청할 때예요', `${long(last)}까지 공단에 신청하세요. 늦으면 돌봄이 끊길 수 있어요.`]);
+  }
   return out.map(([h, p]) => `<div class="watch" ${clip('tb', 4)}><h2>${h}</h2><p>${p}</p></div>`).join('');
 }
 
@@ -122,7 +130,7 @@ function home() {
 
   if (plan > t) {
     return leaf(t, prevColor()) + note(c.color, `<p class="when">${short(plan)}에 하기로 했어요</p><h1 tabindex="-1">${c.title}</h1>
-      <p>그날 열면 이 쪽지가 기다리고 있어요.</p>${installer ? btn('휴대폰 첫 화면에 놓기', 'install', 'solid') : ''}`)
+      <p>그날 열면 이 쪽지가 기다리고 있어요.</p>${btn('휴대폰 달력에 넣기', 'cal', 'paper', `data-v="${iso(plan)}" data-t="${c.title}"`)}${installer ? btn('휴대폰 첫 화면에 놓기', 'install', 'solid') : ''}`)
       + `<div class="row">${btn('지금 할게요', 'now', 'light')}${btn('다른 날로', 'replan')}</div>` + extras(t) + trial();
   }
 
@@ -235,65 +243,134 @@ const showQA = (x) => fold(x.id, x.q, `<p class="lead">${x.short}</p>${items('�
 const showStage = (x) => fold(`stage-${x.name}`, `${x.name}에 보이는 모습과 할 일`, `${items('이런 모습이 보여요', x.look)}${items('이렇게 도와요', x.do)}${items('미리 챙겨요', x.prepare)}${source(STAGES)}`);
 const showSteps = () => fold('ltc-steps', '신청부터 이용까지 여덟 단계', `${CARE_LTC.steps.map((x) => `<h3>${x.title}</h3><p>${x.body}</p><p class="who">${x.who}</p>`).join('')}${source({ src: CARE_LTC.steps_src, url: CARE_LTC.steps_url })}`);
 const showDiscount = () => fold('ltc-less', '돈을 덜 내는 집도 있어요', `<p>건강보험료와 재산을 보고 정해요. 우리 집이 되는지는 공단에 물어보세요.</p>${CARE_LTC.discount.map((x) => `<h3>${x.label}</h3><p>집에서 받으면 ${x.home}%, 요양원은 ${x.facility}%를 내요.</p><p>${x.who}</p>`).join('')}${calls([['공단 1577-1000', '1577-1000']])}${source({ src: CARE_LTC.discount_src, url: CARE_LTC.discount_url })}`);
-const showEquip = () => fold('ltc-equip', '휠체어, 침대 같은 복지용구', `<p>${CARE_LTC.equip.note}</p>${items('사는 것', CARE_LTC.equip.buy)}${items('빌리는 것', CARE_LTC.equip.rent)}${items('이렇게 받아요', CARE_LTC.equip.steps)}${source(CARE_LTC.equip)}`);
+const showEquip = () => fold('ltc-equip', '휠체어, 침대 같은 복지용구', `<p>${CARE_LTC.equip.note}</p><div class="fill"><label for="equip">올해 쓴 복지용구 값을 적으면 남은 돈이 나와요</label><input id="equip" inputmode="numeric" autocomplete="off" placeholder="예: 450000"><p id="equip-out" aria-live="polite"></p></div>${items('사는 것', CARE_LTC.equip.buy)}${items('빌리는 것', CARE_LTC.equip.rent)}${items('이렇게 받아요', CARE_LTC.equip.steps)}${source(CARE_LTC.equip)}`);
 const showWord = (x) => `<dt>${x.w}</dt><dd>${x.m}</dd>`;
 const showWords = (g) => {
   const from = [...new Map(g.items.map((x) => [x.url, x])).values()];
   return `<section class="words" ${clip('tb', 5)}><h2>${g.title}</h2><dl>${g.items.map(showWord).join('')}</dl><details><summary>어디에서 확인했나요</summary>${from.map(source).join('')}</details></section>`;
 };
 
-// 검색: 보호자가 쓰는 말로도 걸리게 낱말을 더해 둔다
-const ALIAS = { s01: '잠 수면 낮밤 새벽 안자', s02: '도둑 의심 돈 지갑 망상 훔쳤 훔친 가져갔', s03: '반복 또 계속 물어', s04: '목욕 샤워 안씻', s05: '밥 식사 삼킴 사레 안먹', s06: '배회 나가 귀가 집', s07: '폭력 때려 욕 소리 난폭', s08: '병원 검사 진료 거부', s09: '운전 차 면허', s10: '약 복용 뱉', m01: '약값 치료비 병원비', m02: '산정특례 병원비', m03: '요양 등급 방문요양 요양원', m04: '세금 연말정산 공제', m05: '휴가 쉬고 지쳐', m06: '기저귀 물품', m07: '실종 길 gps 위치', m08: '후견 통장 재산', m09: '통장 재산 돈관리' };
+// 검색: 보호자가 쓰는 말(KEYS)과 제목, 본문을 차례로 본다
 const textOf = (o) => Object.values(o).flat(2).filter((v) => typeof v === 'string').join(' ');
-const flat = (s) => s.toLowerCase().replace(/\s+/g, '');
+const flat = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^0-9a-z가-힣]/g, '');
 const INDEX = [
-  ...FIND.map((x) => ({ title: x.q, body: textOf(x), show: () => showFind(x) })),
-  ...CARE.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showCare(x) })),
-  ...MONEY.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showMoney(x) })),
-  ...QA.map((x) => ({ title: x.q, body: textOf(x), show: () => showQA(x) })),
+  ...FIND.map((x) => ({ id: x.q, title: x.q, body: textOf(x), show: () => showFind(x) })),
+  ...CARE.map((x) => ({ id: x.id, title: x.title, body: textOf(x), show: () => showCare(x) })),
+  ...MONEY.map((x) => ({ id: x.id, title: x.title, body: textOf(x), show: () => showMoney(x) })),
+  ...QA.map((x) => ({ id: x.id, title: x.q, body: textOf(x), show: () => showQA(x) })),
   { title: '우리 동네 치매안심센터 찾기', body: `치매안심센터 전화번호 주소 위치 보건소 ${Object.entries(CENTERS).map(([k, v]) => `${k} ${v.map((r) => r[0]).join(' ')}`).join(' ')}`, show: () => `<div class="row">${link('우리 동네 치매안심센터 찾기', '#/center', 'light')}</div>` },
   ...STAGES.list.map((x) => ({ title: `${x.name}에 보이는 모습과 할 일`, body: `치매 단계 시기 진행 ${textOf(x)}`, show: () => showStage(x) })),
   { title: '신청부터 이용까지 여덟 단계', body: `장기요양 신청 절차 순서 등급 ${CARE_LTC.steps.map(textOf).join(' ')}`, show: showSteps },
   { title: '돈을 덜 내는 집도 있어요', body: `장기요양 본인부담 감경 할인 ${CARE_LTC.discount.map(textOf).join(' ')}`, show: showDiscount },
   { title: '휠체어, 침대 같은 복지용구', body: `복지용구 대여 구매 ${textOf(CARE_LTC.equip)}`, show: showEquip },
+  ...[['장기요양 신청 전 챙길 것', '#/apply', '신청서 준비물 서류 준비 체크', APPLY], ['가족에게 맡길 일 고르기', '#/share', '역할 분담 나누기 형제', SHARE], ['요즘 내 몸과 마음', '#/me', '우울 지침 번아웃 상담 마음', ME]].map(([title, href, more, data]) => ({ title, body: `${more} ${data.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link(title, href, 'light')}</div>` })),
+  { id: 'calc', title: '등급마다 한 달에 얼마를 내나요', body: '요양원 방문요양 주야간보호 비용 계산 감경', show: () => `<div class="row">${link('등급마다 한 달에 얼마를 내나요', '#/find/ltc', 'light')}</div>` },
+  { title: '병원 갈 때 부르는 차 번호', body: '장애인콜택시 콜택시 이동지원센터 휠체어 차 교통약자', show: () => `<div class="row">${link('병원 갈 때 부르는 차 번호', '#/ride', 'light')}</div>` },
+  { title: '구급대에 보여 줄 종이', body: '응급 메모 비상 연락처 냉장고 약 이름 병 이름 인쇄', show: () => `<div class="row">${link('구급대에 보여 줄 종이', 'memo.html', 'light')}</div>` },
   { title: '병원에 물어볼 것 고르기', body: `진료 질문 의사 ${ASK.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link('병원에 물어볼 것 고르기', '#/doctor', 'light')}</div>` },
   { title: '기관 둘러볼 때 확인할 것', body: `요양원 주야간보호 견학 방문 상담 ${TOUR.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link('기관 둘러볼 때 확인할 것', '#/tour', 'light')}</div>` },
   ...WORDS.flatMap((g) => g.items).map((x) => ({ title: x.w, body: x.m, show: () => `<section class="words" ${clip('tb', 5)}><dl>${showWord(x)}</dl>${source(x)}</section>` })),
   ...(VISIT ? [{ title: '방문조사 메모 만들기', body: '방문조사 조사원 등급 적어 두기 메모', show: () => `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` }] : []),
-].map((e) => ({ ...e, t: flat(e.title), b: flat(e.body) }));
-function search(q) {
-  const words = q.trim().split(/\s+/).filter(Boolean).map((w) => flat(w.length > 2 ? w.replace(/(은|는|이|가|을|를|에|요|해요|하세요)$/, '') : w));
-  if (!words.length) return [];
-  const rank = (list) => INDEX.map((e) => ({ e, n: list.reduce((s, w) => s + (e.t.includes(w) ? 3 : e.b.includes(w) ? 1 : 0), 0), all: list.every((w) => e.b.includes(w) || e.t.includes(w)) }))
-    .filter((r) => r.n).sort((a, b) => b.all - a.all || b.n - a.n).slice(0, 8).map((r) => r.e);
-  const hit = rank(words);
-  // 말끝이 달라 못 찾았으면 앞 두 글자로 다시 본다
-  return hit.length ? hit : rank(words.filter((w) => w.length > 2).map((w) => w.slice(0, 2)));
+].map((e) => ({ ...e, t: flat(e.title), b: flat(e.body), k: (KEYS[e.id] || '').split(' ').filter(Boolean), w: e.title.split(/\s+/).map(flat).filter((x) => x.length > 1) }));
+// 말끝이 바뀌거나 글자가 조금 틀려도 찾게 자음과 모음으로 풀어 견준다
+const pairs = (w) => { const j = [...`^${w}`.normalize('NFD')]; return new Set(j.slice(1).map((c, i) => j[i] + c)); };
+const near = (a, b) => { const A = pairs(a), B = pairs(b); let n = 0; A.forEach((x) => { if (B.has(x)) n += 1; }); return (2 * n) / (A.size + B.size || 1); };
+// 어느 질문에나 나오는 말은 빼고 본다
+const STOP = /^(치매|환자|어르신|보호자|엄마|아빠|어머니|아버지|어머님|아버님|부모님|할머니|할아버지|시어머니|시아버지|장모님?|장인어른|남편|아내|저희|우리|제가|자꾸|계속|너무|정말|진짜|혹시|요즘|갑자기요|어떻게|어떡해|어떡하죠?|어디|어디서|언제|무엇|뭐|뭘|왜|좀|더|또|때|수|것|그냥|싶어요|싶은데|누가|저를|저한테|제|저는|사람|사람이|있대요|많이|하루|하루에|같아요|같은데|보여요|오면|중이에요|번|완전히|전혀|도와주나요|받으면|너무나|해요|해야|하나요|돼요|되나요|있나요|알려|주세요|방법|심하면|심해요)$/;
+// 처음 온 분의 말에서 상황이 아닌 낱말
+const NEWS = /^(치매)?진단|^받(았|은|으셨|으신)|부터$|^막막|^이제$|^시작/;
+const PART = /(에서는|에게|에서|까지|부터|으로|이랑|하고|은|는|이|가|을|를|에|의|도|로|와|과|만|요)$/;
+function tokens(q) {
+  const raw = q.trim().split(/\s+/).map(flat).filter(Boolean);
+  const out = [];
+  raw.forEach((w, i) => {
+    if ((w === '안' || w === '못') && raw[i + 1]) { out.push(w + raw[i + 1]); return; }
+    if (STOP.test(w)) return;
+    const cut = w.length > 2 || /^[가-힣](을|를|은|는|이|도)$/.test(w) ? w.replace(PART, '') : w;
+    if (!STOP.test(cut)) out.push(cut);
+  });
+  const rest = START.test(flat(q)) ? out.filter((w) => !NEWS.test(w)) : out;
+  return rest.length || START.test(flat(q)) ? [...new Set(rest)] : raw;
 }
+function search(q) {
+  const whole = flat(q), words = tokens(q);
+  if (!whole) return [];
+  const hits = words.map((w) => INDEX.map((e) => {
+    if (e.k.some((k) => (k.length > 1 ? w.includes(k) || (w.length > 1 && k.startsWith(w)) : k === w))) return 4;
+    if (w.length > 1 && e.t.includes(w)) return 3;
+    if (w.length > 2 && /^[안못]/.test(w) === false && e.t.includes(w.slice(0, 2))) return 1.5;
+    if (w.length > 2) { const m = Math.max(0, ...[...e.w, ...e.k].filter((x) => x.length > 1 && x[0] === w[0]).map((x) => near(w, x))); if (m >= 0.7) return 3 * m; }
+    return w.length > 1 && e.b.includes(w) ? 0.7 : 0;
+  }));
+  // 여러 답에 두루 나오는 말은 가볍게, 한두 답에만 나오는 말은 무겁게
+  const rare = hits.map((h) => Math.log(1 + INDEX.length / (1 + h.filter(Boolean).length)));
+  const list = INDEX.map((e, i) => ({ e, sure: hits.some((h) => h[i] >= 2.5) || e.k.some((k) => k.length > 2 && whole.includes(k)), n: hits.reduce((s, h, j) => s + h[i] * rare[j], 0) + 3 * Math.max(0, ...e.k.filter((k) => k.length > 2 && whole.includes(k)).map((k) => k.length)) }))
+    .filter((r) => r.n > 1).sort((a, b) => b.n - a.n).filter((r, _, all) => r.n >= all[0].n * 0.3).slice(0, 6);
+  const out = list.map((r) => r.e);
+  out.weak = list.length > 0 && !list[0].sure; // 본문에 낱말만 스친 답은 맞다고 하지 않는다
+  return out;
+}
+// 급한 말과 처음 온 분의 말은 답 목록보다 먼저 받는다
+const CRISIS = /죽고싶|죽어버리|죽을래|같이죽|살고싶지|살기싫|자살|뛰어내/;
+const START = /(뭐|뭘|무엇|무얼|어디)부터|막막|진단(을|은|도)?(막|방금)?받(았|은|고|으셨|으신)|이제(뭐|뭘|무엇|어떻게)/;
+const first = (q) => (CRISIS.test(q) ? `<div class="watch" ${clip('tb', 4)}><h2>지금 109에 전화하세요</h2><p>자살예방상담전화예요. 24시간 받아요.</p>${calls([['109 전화하기', '109']])}</div>`
+  : START.test(q) ? `<div class="row">${link('지금 할 일 보기', '#/', 'light')}</div>` : '');
 let query = '';
 const found = () => {
-  const list = search(query);
-  return list.length ? `<p class="wall count" role="status">${list.length}개를 찾았어요</p><div class="stack">${list.map((e) => e.show()).join('')}</div>`
-    : `<p class="wall count" role="status">찾지 못했어요. 다른 말로 적거나 상담 전화에 물어보세요.</p>${calls([['상담 1899-9988', '1899-9988']])}`;
+  const crisis = CRISIS.test(flat(query));
+  const list = crisis ? INDEX.filter((e) => e.id === 'q15') : search(query);
+  const top = first(flat(query));
+  if (top && !list.length) return `<div role="status"><p class="wall">처음이시면 오늘 할 일부터 하나씩 보시면 돼요.</p></div>${top}`;
+  return list.length ? `${top}<p class="wall count" role="status">${list.weak ? '꼭 맞는 답은 아닐 수 있어요. 급하면 1899-9988에 물어보세요.' : `${list.length}개를 찾았어요`}</p><div class="stack">${list.map((e) => e.show()).join('')}</div>`
+    : `${top}<p class="wall count" role="status">찾지 못했어요. 다른 말로 적거나 상담 전화에 물어보세요.</p>${calls([['상담 1899-9988', '1899-9988']])}`;
 };
 
 // 장기요양 비용: 등급을 누르면 한도와 내는 돈
 let grade = null;
+let less = 0; // 덜 내는 집: CARE_LTC.discount 의 몇 번째
+let spend = ''; // 기관이 말한 한 달 비용
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
-const calc = () => {
-  if (!LTC) return '';
-  const data = LTC.next && today().getFullYear() >= LTC.next.year ? { ...LTC, ...LTC.next } : LTC;
+const about = (n) => `약 ${won(Math.floor(n / 10) * 10)}`;
+const man = (n) => `약 ${Math.round(n / 10000).toLocaleString('ko-KR')}만 원`;
+const sum = (label, v) => `<p class="sum"><span>${label}</span><b>${v}</b></p>`;
+const ltcNow = () => (LTC.next && today().getFullYear() >= LTC.next.year ? { ...LTC, ...LTC.next } : LTC);
+function calcOut() {
+  const data = ltcNow();
   const g = data.limits.find((x) => x.grade === grade);
-  const out = g ? `<p class="sum"><span>한 달에 쓸 수 있는 한도</span><b>${won(g.monthly)}</b></p><p class="sum"><span>다 쓰면 내는 돈 (${LTC.rate_home}%)</span><b>약 ${won(Math.floor((g.monthly * LTC.rate_home) / 100 / 10) * 10)}</b></p>` : '<p>등급을 누르면 보여요.</p>';
-  const more = CARE_LTC.grades.find((x) => x.grade === grade);
+  if (!g) return '<p>등급을 누르면 보여요.</p>';
+  const d = CARE_LTC.discount[less];
+  const info = CARE_LTC.grades.find((x) => x.grade === grade);
   const stay = CARE_LTC.facility.years.find((y) => y.year === data.year);
   const day = stay?.daily.find((x) => x.grade === grade);
-  const live = g && day ? `<p class="sum"><span>${/^[12]/.test(grade) ? '요양원에' : '따로 인정받아 요양원에'} 30일 있으면 내는 돈 (${CARE_LTC.facility.rate}%)</span><b>약 ${won(Math.floor((day.won * 30 * CARE_LTC.facility.rate) / 100 / 10) * 10)}</b></p><p class="small">밥값과 1·2인실 비용은 따로 내요.</p>` : '';
-  const what = g ? `<p class="state">${more.state}</p>${out}${live}${items('쓸 수 있어요', more.can)}${items('알아 두세요', more.cannot)}<p class="src">근거: ${CARE_LTC.grades_src}${day ? ` / ${stay.src}` : ''}</p>` : out;
+  const full = (g.monthly * d.home) / 100;
+  const bed = day ? (day.won * 30 * d.facility) / 100 : 0;
+  const v = Number(spend);
+  const over = Math.max(0, v - g.monthly);
+  const mine = v ? sum(`${won(v)}어치를 쓰면 내는 돈`, about((Math.min(v, g.monthly) * d.home) / 100 + over)) + (over ? `<p class="small">한도를 ${won(over)} 넘어요. 넘은 돈은 전부 내야 해요.</p>` : `<p class="small">한도에서 ${won(g.monthly - v)}이 남아요.</p>`) : '';
+  const long5 = d.home ? `<h3>오래 쓰면 얼마나 드나요</h3><p>집에서 한도까지 쓰면 1년에 ${man(full * 12)}, 5년이면 ${man(full * 60)}이에요.</p>${bed ? `<p>요양원은 1년에 ${man((bed / 30) * 365)}, 5년이면 ${man((bed / 30) * 365 * 5)}이에요. 밥값은 빠진 금액이에요.</p>` : ''}` : '';
+  return `<p class="state">${info.state}</p>${sum('한 달에 쓸 수 있는 한도', won(g.monthly))}${sum(`다 쓰면 내는 돈 (${d.home}%)`, d.home ? about(full) : '0원')}${mine}${
+    day ? `${sum(`${/^[12]/.test(grade) ? '요양원에' : '따로 인정받아 요양원에'} 30일 있으면 내는 돈 (${d.facility}%)`, d.facility ? about(bed) : '0원')}<p class="small">밥값과 1·2인실 비용은 따로 내요.</p>` : ''}${long5}${
+    items('쓸 수 있어요', info.can)}${items('알아 두세요', info.cannot)}<p class="src">근거: ${CARE_LTC.grades_src}${day ? ` / ${stay.src}` : ''} / ${CARE_LTC.discount_src}. 1년과 5년 금액은 올해 금액이 그대로라고 보고 이 사이트에서 계산했어요.</p>`;
+}
+const calc = () => {
+  if (!LTC) return '';
+  const data = ltcNow();
   const notice = data.year === 2027 ? ' 보건복지부가 2026년 10월에 발표한 금액이고, 최종 고시는 아직 확인하지 못했어요.' : '';
-  return `<section class="calc" ${clip('tb', 5)} aria-labelledby="calc-h"><h2 id="calc-h">등급마다 무엇을 쓰고 얼마를 내나요</h2><div class="grades" role="group">${
+  return `<section class="calc" ${clip('tb', 5)} aria-labelledby="calc-h"><h2 id="calc-h">등급마다 무엇을 쓰고 얼마를 내나요</h2><div class="grades" role="group" aria-label="등급">${
     data.limits.map((x) => `<button type="button" data-act="grade" data-v="${x.grade}" aria-pressed="${x.grade === grade}">${x.grade.replace('지원등급', '지원')}</button>`).join('')}</div>
-    <div aria-live="polite">${what}</div><p class="small">${data.year}년 금액이에요.${notice} ${LTC.note}</p>${source(data)}</section>`;
+    ${grade ? `<h3>돈을 덜 내는 집인가요</h3><div class="grades two" role="group" aria-label="본인부담">${CARE_LTC.discount.map((x, i) => `<button type="button" data-act="less" data-v="${i}" aria-pressed="${i === less}">${['아니요, 몰라요', '40% 감경', '60% 감경', '기초수급'][i]}</button>`).join('')}</div>
+    <div class="fill"><label for="spend">기관이 말한 한 달 비용이 있으면 적어 보세요</label><input id="spend" inputmode="numeric" autocomplete="off" value="${spend}" placeholder="예: 1200000"></div>` : ''}
+    <div id="calc-out" aria-live="polite">${calcOut()}</div><p class="small">${data.year}년 금액이에요.${notice} ${LTC.note}</p>${source(data)}</section>`;
+};
+
+// 등급이 끝나는 날을 적어 두면 갱신할 때를 오늘 화면에서 알려 준다
+const dated = (d) => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+const renew = () => {
+  const end = S.expire && parse(S.expire);
+  const from = end && iso(add(end, -90));
+  return `<section class="calc renew" ${clip('tb', 5)} aria-labelledby="renew-h"><h2 id="renew-h">등급이 끝나는 날을 적어 두세요</h2>
+    <div class="fill"><label for="expire">장기요양인정서에 적힌 끝나는 날</label><input id="expire" type="date" min="2024-01-01" max="2040-12-31" value="${S.expire || ''}"></div>
+    ${end ? `<p class="state">갱신 신청은 ${dated(add(end, -90))}부터 ${dated(add(end, -30))} 사이에 해요.</p><p>${today() < add(end, -90) ? '그때가 되면 오늘 화면에 먼저 보여 드려요.' : today() <= add(end, -30) ? '지금 신청할 수 있어요. 공단 1577-1000에 전화하세요.' : today() <= end ? '신청 기한이 지났어요. 공단 1577-1000에 바로 전화하세요.' : '끝난 날짜예요. 새 인정서의 날짜로 바꿔 주세요.'}</p><div class="row">${today() >= add(end, -90) ? '' : btn('휴대폰 달력에 넣기', 'cal', 'paper', `data-v="${from}" data-t="장기요양 등급 갱신 신청하기"`)}${btn('날짜 지우기', 'unexpire', 'paper')}</div>` : '<p>갱신 신청할 때를 알려 드려요. 날짜는 이 휴대폰에만 저장돼요.</p>'}</section>`;
 };
 
 function findView(sec = '') {
@@ -308,12 +385,15 @@ function findView(sec = '') {
     care: () => `<p class="wall">말 예시, 일부 방법, 병원에 갈 때의 일부는 이 사이트에서 적은 것이에요. 전문가 검토 전이에요.</p>${stack(CARE.map(showCare).join(''))}
       <h2 class="wall">몸과 마음이 달라졌을 때</h2>${stack(ask('증상'))}<h2 class="wall">다치지 않게</h2>${stack(ask('안전'))}
       <h2 class="wall">시기마다 달라지는 것</h2><p class="wall">사람마다 달라요. 꼭 이 순서대로 가지는 않아요.</p>${stack(STAGES.list.map(showStage).join(''))}`,
-    hospital: () => `${go('병원에 물어볼 것 고르기', '#/doctor')}${stack(ask('병원'))}`,
-    ltc: () => `${calc()}${VISIT ? go('방문조사 메모 만들기', '#/visit') : ''}${stack(showSteps() + ask('등급') + showDiscount() + showEquip())}`,
+    hospital: () => `${go('병원에 물어볼 것 고르기', '#/doctor')}${go('구급대에 보여 줄 종이 뽑기', 'memo.html')}${stack(ask('병원'))}`,
+    ltc: () => `${calc()}${go('신청 전 챙길 것', '#/apply')}${VISIT ? go('방문조사 메모 만들기', '#/visit') : ''}${renew()}${stack(showSteps() + ask('등급') + showDiscount() + showEquip())}`,
     agency: () => `${go('기관 둘러볼 때 확인할 것', '#/tour')}${stack(ask('기관'))}`,
-    local: () => `${go(S.center ? '치매안심센터 찾기' : '우리 동네 치매안심센터 찾기', '#/center')}${stack(ask('지역'))}`,
+    local: () => `${go(S.center ? '치매안심센터 찾기' : '우리 동네 치매안심센터 찾기', '#/center')}${go('병원 갈 때 부르는 차 번호', '#/ride')}${stack(ask('지역'))}
+      <h2 class="wall">이럴 땐 이 번호로</h2><ul class="tels">${PHONES.list.map(([l, n]) => `<li><a href="tel:${n.replace(/-/g, '')}" ${clip('lr', 3)}><span>${l}</span><b>${n}</b></a></li>`).join('')}</ul><div class="wall">${source(PHONES)}</div>
+      <h2 class="wall">직접 찾아볼 때 쓰는 공식 누리집</h2><ul class="tels">${HOMES.map(([l, by, p, href]) => `<li><a href="${href}" ${ext} ${clip('lr', 3)}><span>${l}<small>${by}</small><small>${p}</small></span></a></li>`).join('')}</ul>`,
     money: () => `<p class="wall">금액과 조건은 해마다 바뀌어요. 신청 전에 꼭 확인하세요.</p>${stack(MONEY.map(showMoney).join(''))}<h2 class="wall">병원비와 생활비가 걱정될 때</h2>${stack(ask('돈'))}`,
-    family: () => stack(ask('가족')),
+    family: () => `${go('가족에게 맡길 일 고르기', '#/share')}${go('요즘 내 몸과 마음 살피기', '#/me')}${stack(ask('가족'))}
+      <h2 class="wall">마지막을 준비할 때</h2><p class="wall">지금 필요하지 않으면 읽지 않아도 괜찮아요.</p>${stack(ask('마지막'))}`,
     words: () => `<p class="wall">병원과 공단에서 자주 듣는 말이에요.</p>${stack(WORDS.map(showWords).join(''))}`,
   }[sec in TITLES ? sec : '']();
   const near = sec ? '' : `<div class="row">${link(S.center ? '치매안심센터 찾기' : '우리 동네 치매안심센터 찾기', '#/center', 'light')}</div>`;
@@ -346,14 +426,35 @@ function centerView(a, b) {
     <p class="wall src">근거: 공공데이터포털 전국치매센터표준데이터와 중앙치매센터 치매시설 찾기를 맞대어 정리, 2026년 12월 31일. 번호가 바뀌었으면 치매상담콜센터 1899-9988에 물어보세요.</p>` + trial();
 }
 
-// 골라 두는 화면 셋: 눌러 둔 것만 모아 읽어 주거나 보낸다
+// 병원 갈 때 부르는 차: 센터 찾기와 같은 차례로 누른다
+const WHO = ['장애가 심한 분 중심으로 적혀 있어요. 치매만으로 되는지 꼭 물어보세요.', '걷기 어려운 어르신도 적혀 있어요. 진단서나 휠체어 이용 같은 조건을 물어보세요.', '장기요양등급을 받은 어르신도 적혀 있어요. 몇 등급까지 되는지 물어보세요.'];
+function rideView(a, b) {
+  const sidos = Object.keys(RIDES);
+  const sido = sidos[a];
+  const names = sido ? [...new Set(RIDES[sido].map((r) => r[0]))] : [];
+  const place = names.length === 1 ? names[0] : names[b];
+  const box = (list, path) => `<div class="places">${list.map((l, i) => `<a href="#/ride/${path}${i}" ${clip('tb', 4)}>${l}</a>`).join('')}</div>`;
+  const none = '<p class="wall">목록에 없는 곳은 시청이나 군청에 교통약자 이동지원센터 번호를 물어보세요.</p>';
+  if (!sido) return `${back()}<h1 class="wall" tabindex="-1">병원 갈 때 부르는 차</h1><p class="wall">교통약자 이동지원센터예요. 장애인콜택시라고도 불러요. 사시는 곳을 누르세요.</p>${box(sidos.map(shortSido), '')}<p class="wall">대구와 울산은 공식 예약 번호를 확인하지 못했어요. 대구는 053-120, 울산은 052-120에 물어보세요.</p>` + trial();
+  if (!place) return `${back()}<h1 class="wall" tabindex="-1">${shortSido(sido)} 어디인가요?</h1>${box(names, `${a}/`)}${none}` + trial();
+  return `${back()}<h1 class="wall" tabindex="-1">${place}에서 부르는 차</h1><p class="wall">처음에는 등록부터 해야 해요. 병원 날짜가 잡히면 미리 전화하세요.</p>
+    <div class="stack">${RIDES[sido].filter((r) => r[0] === place).map(([, tel, who]) => `<section class="center" ${clip('tb', 5)}><h2>교통약자 이동지원센터</h2><p>${WHO[who]}</p>
+      <a class="bignum" href="tel:${tel.replace(/-/g, '')}" ${clip('lr', 3)}><span>전화하기</span><b>${tel}</b></a></section>`).join('')}</div>
+    <h2 class="wall">전화해서 이렇게 말해 보세요</h2><p class="wall say">“치매가 있는 어르신이에요. 등록할 수 있는지, 무슨 서류가 필요한지 알려 주세요.”</p>
+    <p class="wall src">근거: 공공데이터포털 전국교통약자이동지원센터정보표준데이터, 2027년 1월 2일에 받음. 서울은 서울시설공단, 대전은 대전교통약자이동지원센터 누리집.</p>` + trial();
+}
+
+// 골라 두는 화면: 눌러 둔 것만 모아 읽어 주거나 보낸다
 const PICK = {
   visit: { data: VISIT, title: '방문조사 메모', lead: '최근 한 달의 평소 모습을 눌러 두세요. 조사 날 괜찮아 보여도 이 목록을 보여 주세요.', send: '방문조사 때 말할 평소 모습' },
   doctor: { data: ASK, title: '병원에 물어볼 것', lead: '궁금한 것만 눌러 두세요. 진료실에서 이 화면을 보고 물으면 돼요.', send: '진료 때 물어볼 것' },
+  apply: { data: APPLY, title: '장기요양 신청 전 챙길 것', lead: '마친 것을 눌러 두세요. 안 눌린 것이 남은 일이에요.', send: '장기요양 신청, 여기까지 챙겼어요' },
+  share: { data: SHARE, title: '가족에게 맡길 일', lead: '나눌 일을 누르고 가족에게 보내세요. 하나씩 골라 달라고 하면 돼요.', send: '부모님 돌봄, 맡을 수 있는 일을 하나씩 골라 줘.' },
+  me: { data: ME, title: '요즘 내 몸과 마음', lead: '점수를 매기는 검사가 아니에요. 누른 것을 상담할 때 보여 주거나 읽어 주세요.', send: '요즘 저는 이래요', tel: [['마음 상담 1577-0199', '1577-0199'], ['치매 상담 1899-9988', '1899-9988']], after: '지치는 것은 잘못이 아니에요. 하나만 눌러도 상담받을 수 있어요. 죽고 싶은 생각이 들면 109에 전화하세요.' },
   tour: { data: TOUR, title: '기관 둘러볼 때 확인할 것', lead: '직접 가서 보거나 물어본 것을 눌러 두세요. 안 눌린 것이 더 물어볼 것이에요.', send: '둘러보며 확인한 것' },
 };
 function pickView(page) {
-  const { data, title, lead, send } = PICK[page];
+  const { data, title, lead, send, tel, after } = PICK[page];
   const on = (i, k) => !!S[page]?.[`${i}.${k}`];
   const picked = data.groups.map((g, i) => ({ title: g.title, items: g.items.filter((_, k) => on(i, k)) })).filter((g) => g.items.length);
   const n = picked.reduce((s, g) => s + g.items.length, 0);
@@ -364,7 +465,7 @@ function pickView(page) {
     <div class="stack">${data.groups.map((g, i) => { const c = g.items.filter((_, k) => on(i, k)).length; return fold(`${page}${i}`, `${g.title} <span class="picked">${c ? `${c}개` : ''}</span>`, `<div class="memo" role="group" aria-label="${g.title}">${g.items.map((v, k) =>
       `<button type="button" data-act="memo" data-v="${page}.${i}.${k}" aria-pressed="${on(i, k)}" ${clip('r', 3)}>${v}</button>`).join('')}</div>`); }).join('')}</div>
     <p class="wall" aria-live="polite"><strong>${n}개를 골랐어요.</strong> 이 휴대폰에만 저장돼요.</p>
-    ${n ? `<div class="row">${helpers()}</div>` : ''}<div class="wall">${source(data)}</div>` + trial();
+    ${n ? `<div class="row">${helpers()}</div>` : ''}${after ? `<p class="wall say">${after}</p>` : ''}${tel ? calls(tel) : ''}<div class="wall">${source(data)}</div>` + trial();
 }
 
 // 오늘의 쪽지: 날마다 하나
@@ -382,9 +483,9 @@ function settingsView() {
     ${installer ? `<div class="row">${btn('휴대폰 첫 화면에 놓기', 'install', 'light')}</div>` : ''}
     <p class="wall">아이폰은 Safari의 공유 단추에서 “홈 화면에 추가”를 누르세요. 안드로이드는 Chrome 메뉴에서 “홈 화면에 추가”를 누르세요.</p>
     <h2 class="wall">알려 드리는 방법</h2>
-    <p class="wall">지금 시험판은 아직 먼저 알림을 보내지 못해요. 고른 날에 이 화면을 열면 할 일이 기다리고 있어요.</p>
+    <p class="wall">이 화면이 먼저 알림을 보내지는 못해요. 날을 고른 뒤 “휴대폰 달력에 넣기”를 누르면 휴대폰 달력이 그날 아침 9시에 알려 줘요.</p>
     <h2 class="wall">저장하는 것</h2>
-    <p class="wall">진단 시기, 마친 일, 고른 날짜와 센터, 눌러 둔 메모를 이 휴대폰에만 저장해요. 이름과 전화번호는 묻지 않아요.</p>
+    <p class="wall">진단 시기, 마친 일, 고른 날짜와 센터, 등급이 끝나는 날, 눌러 둔 메모를 이 휴대폰에만 저장해요. 이름과 전화번호는 묻지 않아요.</p>
     <div class="row">${btn('처음부터 다시', 'reset')}${btn('그만 쓰고 지우기', 'wipe')}</div>` + trial();
 }
 
@@ -426,13 +527,14 @@ function render(focus) {
   let html;
   if (page === 'card') html = cardView(id);
   else if (page === 'center') html = centerView(id, sub);
+  else if (page === 'ride') html = rideView(id, sub);
   else if (!S.started) html = startView(page === 'start' ? Math.min(2, Number(id) || 0) : 0);
   else if (page === 'all') html = allView();
   else if (page === 'find') html = findView(id || '');
   else if (page === 'settings') html = settingsView();
   else if (PICK[page]) html = pickView(page);
   else html = home();
-  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : PICK[page] || page === 'center' ? 'find' : '');
+  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : PICK[page] || page === 'center' || page === 'ride' ? 'find' : '');
   const scene = `${location.hash}|${S.started}|${S.torn}|${current()}|${S.plan?.date}`;
   $.classList.toggle('enter', scene !== lastScene);
   lastScene = scene;
@@ -479,6 +581,18 @@ const ACT = {
   urgent: (v) => { S.urgent = v === '1'; S.started = true; history.replaceState(null, '', location.pathname + location.search); redraw(); scrollTo(0, 0); },
   jump: (_, el) => { opened.add(el.dataset.k); goTo = el.dataset.k; location.hash = `#/find/${el.dataset.sec}`; },
   grade: (v) => { grade = v; render(false); $.querySelector(`[data-act="grade"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  less: (v) => { less = Number(v); render(false); $.querySelector(`[data-act="less"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  unexpire: () => { delete S.expire; const y = scrollY; save(); render(false); scrollTo(0, y); document.getElementById('expire')?.focus({ preventScroll: true }); },
+  // 달력 파일: 그날 아침 9시에 휴대폰이 알려 준다
+  cal: (v, el) => {
+    const day = (d) => iso(d).replace(/-/g, '');
+    const at = parse(v);
+    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ilryeok//KO', 'BEGIN:VEVENT', `UID:${v}-${seq}@ilryeok`, `DTSTAMP:${day(today())}T000000Z`, `DTSTART;VALUE=DATE:${day(at)}`, `DTEND;VALUE=DATE:${day(add(at, 1))}`, `SUMMARY:${el.dataset.t}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${el.dataset.t}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: 'ilryeok.ics' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say('받은 파일을 열면 달력에 들어가요. 그날 아침 9시에 알려 드려요.');
+  },
   memo: (v) => { const [page, ...at] = v.split('.'); const key = at.join('.'); S[page] = { ...S[page], [key]: !S[page]?.[key] }; const y = scrollY; save(); render(false); scrollTo(0, y); $.querySelector(`[data-act="memo"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   center: (v) => {
     const [a, i] = v.split('.');
@@ -571,7 +685,18 @@ $.addEventListener('click', (e) => {
   num.classList.add('again');
 });
 $.addEventListener('submit', (e) => { e.preventDefault(); document.activeElement?.blur(); });
+$.addEventListener('change', (e) => {
+  if (e.target.id !== 'expire' || !/^20\d\d-\d\d-\d\d$/.test(e.target.value)) return;
+  const y = scrollY; S.expire = e.target.value; save(); render(false); scrollTo(0, y);
+  document.getElementById('expire')?.focus({ preventScroll: true });
+});
 $.addEventListener('input', (e) => {
+  const num = () => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9); return e.target.value; };
+  if (e.target.id === 'spend') { spend = num(); document.getElementById('calc-out').innerHTML = calcOut(); }
+  if (e.target.id === 'equip') {
+    const v = Number(num()), left = CARE_LTC.equip.limit - v;
+    document.getElementById('equip-out').textContent = !v ? '' : left >= 0 ? `${won(left)}어치를 더 쓸 수 있어요.` : `한도를 ${won(-left)} 넘었어요. 넘은 돈은 전부 내야 해요.`;
+  }
   if (e.target.id !== 'finder') return;
   query = e.target.value;
   document.getElementById('found').innerHTML = query.trim() ? found() : '';

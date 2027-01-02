@@ -1,0 +1,26 @@
+/* 손으로 적는 A4 한 장 */
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #15201d; color: #15201d; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-weight: 500; word-break: keep-all; }
+.bar { display: flex; justify-content: space-between; gap: .6rem; max-width: 50rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
+.bar a, .bar button { display: inline-flex; align-items: center; min-height: 3.4rem; padding: 0 1.3rem; border: 0; background: #f4f6f1; color: #15201d; font: inherit; font-size: 1.15rem; font-weight: 700; text-decoration: none; cursor: pointer; clip-path: polygon(0 5%, 100% 0, 98% 100%, 2% 95%); }
+.bar button { background: #ffc61a; }
+.bar a:focus-visible, .bar button:focus-visible { outline: 3px solid #e2452c; outline-offset: -4px; }
+.tip { max-width: 50rem; margin: 1.1rem auto; padding: 0 1.25rem; color: #f4f6f1; font-size: 1.15rem; line-height: 1.6; }
+.a4 { max-width: 47.5rem; margin: 0 auto 3rem; padding: 2rem 1.25rem; background: #fff; }
+h1 { margin: 0; padding: .7rem 1rem; background: #ffc61a; font-size: 2.1rem; line-height: 1.25; }
+.who { margin: .9rem 0 1rem; font-size: 1.2rem; font-weight: 700; }
+dl { margin: 0; border-top: 3px solid #15201d; }
+dl div { display: grid; grid-template-columns: 11.5rem 1fr; min-height: 4rem; border-bottom: 1.5px solid #15201d; }
+dl .tall { min-height: 7.4rem; }
+dt { padding: .7rem .8rem .7rem 0; font-size: 1.1rem; font-weight: 700; line-height: 1.35; }
+dt small { display: block; margin-top: .3rem; font-size: .85rem; font-weight: 500; }
+dd { margin: 0; border-left: 1.5px solid #15201d; }
+h2 { margin: 1.4rem 0 .6rem; font-size: 1.25rem; }
+.line { margin: 0; font-size: 1.1rem; line-height: 2.3; }
+.line i { display: inline-block; width: 9rem; max-width: 100%; border-bottom: 1.5px solid #15201d; vertical-align: baseline; }
+.line i.wide { width: 17rem; }
+ul { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; margin: 1.2rem 0 0; padding: 0; list-style: none; font-size: 1.05rem; }
+li b { margin-right: .45rem; font-size: 1.45rem; }
+@media (max-width: 34rem) { h1 { font-size: 1.7rem; } dl div { grid-template-columns: 8.2rem 1fr; } dt { font-size: 1rem; } }
+@media print { body { background: #fff; } .bar, .tip { display: none; } .a4 { max-width: none; width: 210mm; height: 296mm; margin: 0; padding: 13mm 15mm; overflow: hidden; } h1 { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

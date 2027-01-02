@@ -3,6 +3,7 @@ import { DAILY, CARE, MONEY } from './tips.js';
 import { QA as FIRST, LTC, VISIT } from './more.js';
 import { MORE, STAGES, ASK, TOUR, CARE_LTC, WORDS } from './info.js';
 import { EXTRA, APPLY, SHARE, ME, PHONES, HOMES, KEYS } from './extra.js';
+import { SAID } from './said.js';
 import { CENTERS } from './centers.js';
 import { RIDES } from './rides.js';
 import { numberSVG, tearClip, scraps } from './paper.js';
@@ -265,16 +266,16 @@ const INDEX = [
   { title: '휠체어, 침대 같은 복지용구', body: `복지용구 대여 구매 ${textOf(CARE_LTC.equip)}`, show: showEquip },
   ...[['장기요양 신청 전 챙길 것', '#/apply', '신청서 준비물 서류 준비 체크', APPLY], ['가족에게 맡길 일 고르기', '#/share', '역할 분담 나누기 형제', SHARE], ['요즘 내 몸과 마음', '#/me', '우울 지침 번아웃 상담 마음', ME]].map(([title, href, more, data]) => ({ title, body: `${more} ${data.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link(title, href, 'light')}</div>` })),
   { id: 'calc', title: '등급마다 한 달에 얼마를 내나요', body: '요양원 방문요양 주야간보호 비용 계산 감경', show: () => `<div class="row">${link('등급마다 한 달에 얼마를 내나요', '#/find/ltc', 'light')}</div>` },
-  { title: '병원 갈 때 부르는 차 번호', body: '장애인콜택시 콜택시 이동지원센터 휠체어 차 교통약자', show: () => `<div class="row">${link('병원 갈 때 부르는 차 번호', '#/ride', 'light')}</div>` },
-  { title: '구급대에 보여 줄 종이', body: '응급 메모 비상 연락처 냉장고 약 이름 병 이름 인쇄', show: () => `<div class="row">${link('구급대에 보여 줄 종이', 'memo.html', 'light')}</div>` },
+  { id: 'ride', title: '병원 갈 때 부르는 차 번호', body: '장애인콜택시 콜택시 이동지원센터 휠체어 차 교통약자', show: () => `<div class="row">${link('병원 갈 때 부르는 차 번호', '#/ride', 'light')}</div>` },
+  { id: 'memo', title: '구급대에 보여 줄 종이', body: '응급 메모 비상 연락처 냉장고 약 이름 병 이름 인쇄', show: () => `<div class="row">${link('구급대에 보여 줄 종이', 'memo.html', 'light')}</div>` },
   { title: '병원에 물어볼 것 고르기', body: `진료 질문 의사 ${ASK.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link('병원에 물어볼 것 고르기', '#/doctor', 'light')}</div>` },
   { title: '기관 둘러볼 때 확인할 것', body: `요양원 주야간보호 견학 방문 상담 ${TOUR.groups.map(textOf).join(' ')}`, show: () => `<div class="row">${link('기관 둘러볼 때 확인할 것', '#/tour', 'light')}</div>` },
   ...WORDS.flatMap((g) => g.items).map((x) => ({ title: x.w, body: x.m, show: () => `<section class="words" ${clip('tb', 5)}><dl>${showWord(x)}</dl>${source(x)}</section>` })),
   ...(VISIT ? [{ title: '방문조사 메모 만들기', body: '방문조사 조사원 등급 적어 두기 메모', show: () => `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` }] : []),
-].map((e) => ({ ...e, t: flat(e.title), b: flat(e.body), k: (KEYS[e.id] || '').split(' ').filter(Boolean), w: e.title.split(/\s+/).map(flat).filter((x) => x.length > 1) }));
-// 말끝이 바뀌거나 글자가 조금 틀려도 찾게 자음과 모음으로 풀어 견준다
-const pairs = (w) => { const j = [...`^${w}`.normalize('NFD')]; return new Set(j.slice(1).map((c, i) => j[i] + c)); };
-const near = (a, b) => { const A = pairs(a), B = pairs(b); let n = 0; A.forEach((x) => { if (B.has(x)) n += 1; }); return (2 * n) / (A.size + B.size || 1); };
+];
+// 말끝이 바뀌거나 글자가 조금 틀려도 찾게, 낱말을 두세 글자와 자음·모음 네 개씩 잘라 견준다
+const cut = (s, n) => Array.from({ length: Math.max(0, s.length - n + 1) }, (_, i) => s.slice(i, i + n));
+const grams = (words) => words.flatMap((w) => [...cut(`^${w}`, 2), ...cut(`^${w}`, 3), ...cut(`^${w.normalize('NFD')}`, 4).map((x) => `j${x}`)]);
 // 어느 질문에나 나오는 말은 빼고 본다
 const STOP = /^(치매|환자|어르신|보호자|엄마|아빠|어머니|아버지|어머님|아버님|부모님|할머니|할아버지|시어머니|시아버지|장모님?|장인어른|남편|아내|저희|우리|제가|자꾸|계속|너무|정말|진짜|혹시|요즘|갑자기요|어떻게|어떡해|어떡하죠?|어디|어디서|언제|무엇|뭐|뭘|왜|좀|더|또|때|수|것|그냥|싶어요|싶은데|누가|저를|저한테|제|저는|사람|사람이|있대요|많이|하루|하루에|같아요|같은데|보여요|오면|중이에요|번|완전히|전혀|도와주나요|받으면|너무나|해요|해야|하나요|돼요|되나요|있나요|알려|주세요|방법|심하면|심해요)$/;
 // 처음 온 분의 말에서 상황이 아닌 낱말
@@ -292,22 +293,33 @@ function tokens(q) {
   const rest = START.test(flat(q)) ? out.filter((w) => !NEWS.test(w)) : out;
   return rest.length || START.test(flat(q)) ? [...new Set(rest)] : raw;
 }
+// 답마다 보호자의 말(KEYS, SAID)과 제목은 1, 본문은 0.1로 센다
+let shelf = null;
+function shelve() {
+  const seen = new Map();
+  const docs = INDEX.map((e) => {
+    const m = new Map();
+    const put = (words, n) => grams(words).forEach((g) => m.set(g, (m.get(g) || 0) + n));
+    put((KEYS[e.id] || '').split(' ').filter(Boolean), 1);
+    (SAID[e.id] || []).forEach((x) => put(tokens(x), 1));
+    put(tokens(e.title), 1);
+    put(e.body.slice(0, 900).split(/\s+/).map(flat).filter(Boolean), 0.1);
+    m.forEach((n, g) => { if (n >= 1) seen.set(g, (seen.get(g) || 0) + 1); });
+    return m;
+  });
+  return { docs, seen };
+}
 function search(q) {
-  const whole = flat(q), words = tokens(q);
-  if (!whole) return [];
-  const hits = words.map((w) => INDEX.map((e) => {
-    if (e.k.some((k) => (k.length > 1 ? w.includes(k) || (w.length > 1 && k.startsWith(w)) : k === w))) return 4;
-    if (w.length > 1 && e.t.includes(w)) return 3;
-    if (w.length > 2 && /^[안못]/.test(w) === false && e.t.includes(w.slice(0, 2))) return 1.5;
-    if (w.length > 2) { const m = Math.max(0, ...[...e.w, ...e.k].filter((x) => x.length > 1 && x[0] === w[0]).map((x) => near(w, x))); if (m >= 0.7) return 3 * m; }
-    return w.length > 1 && e.b.includes(w) ? 0.7 : 0;
-  }));
-  // 여러 답에 두루 나오는 말은 가볍게, 한두 답에만 나오는 말은 무겁게
-  const rare = hits.map((h) => Math.log(1 + INDEX.length / (1 + h.filter(Boolean).length)));
-  const list = INDEX.map((e, i) => ({ e, sure: hits.some((h) => h[i] >= 2.5) || e.k.some((k) => k.length > 2 && whole.includes(k)), n: hits.reduce((s, h, j) => s + h[i] * rare[j], 0) + 3 * Math.max(0, ...e.k.filter((k) => k.length > 2 && whole.includes(k)).map((k) => k.length)) }))
-    .filter((r) => r.n > 1).sort((a, b) => b.n - a.n).filter((r, _, all) => r.n >= all[0].n * 0.3).slice(0, 6);
+  if (!flat(q)) return [];
+  shelf = shelf || shelve();
+  const ask = [...new Set(grams(tokens(q)))];
+  // 여러 답에 두루 나오는 조각은 가볍게, 한두 답에만 나오는 조각은 무겁게. 같은 조각이 거듭 나와도 2.2배까지만
+  const rare = ask.map((g) => Math.log(1 + INDEX.length / (0.5 + (shelf.seen.get(g) || 0))));
+  const most = rare.reduce((a, b) => a + b, 0) || 1;
+  const list = INDEX.map((e, i) => ({ e, n: ask.reduce((s, g, j) => { const n = shelf.docs[i].get(g) || 0; return s + (rare[j] * n * 2.2) / (n + 1.2); }, 0) / most }))
+    .filter((r) => r.n > 0.25).sort((a, b) => b.n - a.n).filter((r, _, all) => r.n >= all[0].n * 0.4).slice(0, 6);
   const out = list.map((r) => r.e);
-  out.weak = list.length > 0 && !list[0].sure; // 본문에 낱말만 스친 답은 맞다고 하지 않는다
+  out.weak = list.length > 0 && list[0].n < 0.6; // 조금만 닮은 답은 맞다고 하지 않는다
   return out;
 }
 // 급한 말과 처음 온 분의 말은 답 목록보다 먼저 받는다

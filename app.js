@@ -1,7 +1,9 @@
 import { CARDS, FIND, CHECKED, CENTER_SEARCH } from './content.js';
 import { DAILY, CARE, MONEY } from './tips.js';
 import { QA, LTC, VISIT } from './more.js';
+import { CENTERS } from './centers.js';
 import { numberSVG, tearClip, scraps } from './paper.js';
+import { picto } from './pictos.js';
 
 const KEY = 'evermind.v1';
 const $ = document.getElementById('app');
@@ -63,7 +65,7 @@ const TELS = [['치매상담콜센터', '1899-9988', '아침 7시부터 밤 10�
 const QUICK = ['s01', 's07', 's02', 's06', 's03', 's09'];
 const PAID = [['m01', '치매 약값 지원'], ['m02', '산정특례'], ['m03', '장기요양보험'], ['m04', '세금 추가공제']];
 const sect = (title, body, cls = '') => `<section class="more-sec ${cls}"><h2 class="wall">${title}</h2>${body}</section>`;
-const tile = (sec, k, label, color) => `<button type="button" class="tile ${color}" data-act="jump" data-sec="${sec}" data-k="${k}" ${clip('tb', 4)}>${label}</button>`;
+const tile = (sec, k, label, color) => `<button type="button" class="tile ${color}" data-act="jump" data-sec="${sec}" data-k="${k}" ${clip('tb', 4)}>${picto(k)}<span>${label}</span></button>`;
 
 // 기한이나 기다리는 일이 있을 때만
 function watch(t) {
@@ -85,10 +87,11 @@ function extras(t) {
     const state = isDone(k) ? 'done' : k === id ? 'now' : 'next';
     return `<li class="${state}"><a href="#/card/${k}" ${clip('r', 3)}><span>${card(k).title}</span><em>${state === 'done' ? '했어요' : state === 'now' ? '지금' : '다음에'}</em></a></li>`;
   }).join('')}</ol>`);
-  const quick = sect('이럴 땐 어떻게 하죠', `<div class="tiles">${QUICK.map((k, i) => tile('care', k, CARE.find((x) => x.id === k).title, ['pink', 'blue', 'yellow'][i % 3])).join('')}</div>`);
+  const quick = sect('이럴 땐 어떻게 하죠', `<div class="tiles">${QUICK.map((k) => tile('care', k, CARE.find((x) => x.id === k).title, 'art')).join('')}</div>`);
   const paid = sect('받을 수 있는 것', `<div class="tiles">${PAID.map(([k, label], i) => tile('money', k, label, ['yellow', 'white', 'blue', 'pink'][i])).join('')}</div>`);
-  const tels = sect('바로 거는 전화', `<ul class="tels">${TELS.map(([n, num, when]) => `<li><a href="tel:${num.replace(/-/g, '')}" ${clip('lr', 3)}><span>${n}<small>${when}</small></span><b>${num}</b></a></li>`).join('')}</ul>`);
-  const center = `<div class="row more">${link('우리 동네 치매안심센터 찾기', CENTER_SEARCH, 'light', ext)}</div>`;
+  const mine = S.center ? [[S.center.name, S.center.tel, '우리 센터로 저장한 곳']] : [];
+  const tels = sect('바로 거는 전화', `<ul class="tels">${[...mine, ...TELS].map(([n, num, when]) => `<li><a href="tel:${num.replace(/-/g, '')}" ${clip('lr', 3)}><span>${n}<small>${when}</small></span><b>${num}</b></a></li>`).join('')}</ul>`);
+  const center = `<div class="row more">${link(S.center ? '다른 치매안심센터 찾기' : '우리 동네 치매안심센터 찾기', '#/center', 'light')}</div>`;
   const visit = VISIT && (id === 'ma' || (S.done.ra && !S.done.ma)) ? `<div class="row more">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` : '';
   return watch(t) + visit + bring + why + path + daily(t) + quick + paid + tels + center;
 }
@@ -124,7 +127,9 @@ function home() {
   shared = `${c.title}\n\n${c.sayLead}\n${c.say}`;
   sharedPath = `#/card/${id}`;
   const late = plan < t ? `<p class="when">${long(plan)}에 하기로 했던 일이에요</p>` : '';
-  const call = c.call ? link(c.call.label, c.call.href, 'solid', c.call.href.startsWith('http') ? ext : '') : '';
+  const toCenter = c.call?.href === CENTER_SEARCH;
+  const call = !c.call ? '' : toCenter && S.center ? link(`${S.center.name}에 전화`, `tel:${S.center.tel.replace(/-/g, '')}`, 'solid')
+    : link(c.call.label, toCenter ? '#/center' : c.call.href, 'solid', !toCenter && c.call.href.startsWith('http') ? ext : '');
   return leaf(t, prevColor()) + note(c.color, `${late}<h1 tabindex="-1">${c.title}</h1>
     <h2>${c.sayLead}</h2><blockquote>${c.say}</blockquote>${call}${helpers()}${link(c.more || '챙길 서류 보기', `#/card/${id}`, c.call ? 'paper' : 'solid')}`)
     + `<div class="pull">${btn(`<b>${c.done}</b><small>눌러도 되고, 아래로 당겨 뜯어도 돼요</small>`, 'done', 'light', 'data-pull')}</div>`
@@ -216,7 +221,7 @@ const calls = (list) => `<div class="row">${list.map(([l, n]) => link(l, `tel:${
 const showFind = (f) => fold(f.q, f.q, `<p>${f.a}</p><div class="row">${
   (f.tel || []).map(([l, n]) => link(l, `tel:${n}`, 'solid')).join('')}${(f.card || []).map((id) => link(CARDS[id].title, `#/card/${id}`, 'solid')).join('')}</div>`);
 const showCare = (c) => fold(c.id, c.title,
-  `${items('이렇게 해 보세요', c.try)}${items('이건 피하세요', c.avoid)}<h3>이렇게 말해 보세요</h3><blockquote>“${c.say}”</blockquote><h3>병원에 갈 때</h3><p>${c.when}</p>${source(c)}`);
+  `${picto(c.id)}${items('이렇게 해 보세요', c.try)}${items('이건 피하세요', c.avoid)}<h3>이렇게 말해 보세요</h3><blockquote>“${c.say}”</blockquote><h3>병원에 갈 때</h3><p>${c.when}</p>${source(c)}`);
 const showMoney = (m) => fold(m.id, m.title, `<p>${m.what}</p><h3>누가 받나요</h3><p>${m.who}</p><h3>어떻게 신청하나요</h3><p>${m.how}</p>${source(m)}`);
 const showQA = (x) => fold(x.id, x.q, `<p class="lead">${x.short}</p>${items('할 일', x.steps)}${
   x.say ? `<h3>이렇게 말해 보세요</h3><blockquote>“${x.say}”</blockquote>` : ''}${
@@ -231,6 +236,7 @@ const INDEX = [
   ...CARE.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showCare(x) })),
   ...MONEY.map((x) => ({ title: x.title, body: `${textOf(x)} ${ALIAS[x.id] || ''}`, show: () => showMoney(x) })),
   ...QA.map((x) => ({ title: x.q, body: textOf(x), show: () => showQA(x) })),
+  { title: '우리 동네 치매안심센터 찾기', body: `치매안심센터 전화번호 주소 위치 보건소 ${Object.entries(CENTERS).map(([k, v]) => `${k} ${v.map((r) => r[0]).join(' ')}`).join(' ')}`, show: () => `<div class="row">${link('우리 동네 치매안심센터 찾기', '#/center', 'light')}</div>` },
   ...(VISIT ? [{ title: '방문조사 메모 만들기', body: '방문조사 조사원 등급 적어 두기 메모', show: () => `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` }] : []),
 ].map((e) => ({ ...e, t: flat(e.title), b: flat(e.body) }));
 function search(q) {
@@ -273,8 +279,34 @@ function findView(sec = '') {
   else if (sec === 'ltc') list = `${calc()}${VISIT ? `<div class="row">${link('방문조사 메모 만들기', '#/visit', 'light')}</div>` : ''}<div class="stack">${qa}</div>`;
   else if (sec) list = `<div class="stack">${qa}</div>`;
   else list = `<div class="stack">${FIND.map(showFind).join('')}</div>`;
-  const inner = `${seg}<h1 class="wall" tabindex="-1">${title}</h1>${list}`;
+  const near = sec ? '' : `<div class="row">${link(S.center ? '치매안심센터 찾기' : '우리 동네 치매안심센터 찾기', '#/center', 'light')}</div>`;
+  const inner = `${seg}<h1 class="wall" tabindex="-1">${title}</h1>${list}${near}`;
   return `${box}<div id="found">${query ? found() : ''}</div><div id="browse" ${query ? 'hidden' : ''}>${inner}</div>` + trial();
+}
+
+// 우리 동네 치매안심센터: 시도, 시군구를 차례로 누르면 전화번호가 나온다
+const SHORT = { 충청북도: '충북', 충청남도: '충남', 경상북도: '경북', 경상남도: '경남', 전남광주통합특별시: '전남·광주' };
+const shortSido = (s) => SHORT[s] || s.slice(0, 2);
+function centerView(a, b) {
+  const sidos = Object.keys(CENTERS);
+  const sido = sidos[a];
+  const names = sido ? [...new Set(CENTERS[sido].map((r) => r[0]))] : [];
+  const place = names.length === 1 ? names[0] : names[b];
+  const pickBox = (list, path) => `<div class="places">${list.map((l, i) => `<a href="#/center/${path}${i}" ${clip('tb', 4)}>${l}</a>`).join('')}</div>`;
+  if (!sido) return `${back()}<h1 class="wall" tabindex="-1">어디에 사세요?</h1><p class="wall">등록은 주소와 달라도 돼요. 다니기 편한 곳을 고르세요.</p>${pickBox(sidos.map(shortSido), '')}` + trial();
+  if (!place) return `${back()}<h1 class="wall" tabindex="-1">${shortSido(sido)} 어디인가요?</h1>${pickBox(names, `${a}/`)}` + trial();
+  const list = CENTERS[sido].map((r, i) => [r, i]).filter(([r]) => r[0] === place);
+  return `${back()}<h1 class="wall" tabindex="-1">${place} 치매안심센터</h1><p class="wall">가기 전에 전화로 여는 시간과 위치를 먼저 물어보세요.</p>
+    <div class="stack">${list.map(([[, name, addr, tel, tel2], i]) => {
+      const mine = S.center?.tel === tel && S.center?.name === name;
+      const map = `https://map.kakao.com/link/search/${encodeURIComponent(`${sido} ${place} ${addr.split(',')[0]}`)}`;
+      return `<section class="center" ${clip('tb', 5)}><h2>${name}</h2><p>${addr}</p>
+        <a class="bignum" href="tel:${tel.replace(/-/g, '')}" ${clip('lr', 3)}><span>전화하기</span><b>${tel}</b></a>
+        ${tel2 ? `<p class="alt">안 받으면 <a href="tel:${tel2.replace(/-/g, '')}">${tel2}</a></p>` : ''}
+        <div class="row">${btn(mine ? '저장했어요' : '우리 센터로 저장', 'center', 'paper', `data-v="${a}.${i}" aria-pressed="${mine}"`)}${link('지도 보기', map, 'paper', ext)}</div></section>`;
+    }).join('')}</div>
+    <h2 class="wall">전화해서 이렇게 말해 보세요</h2><p class="wall say">${CARDS.na.say}</p>
+    <p class="wall src">근거: 공공데이터포털 전국치매센터표준데이터와 중앙치매센터 치매시설 찾기를 맞대어 정리, 2026년 12월 31일. 번호가 바뀌었으면 치매상담콜센터 1899-9988에 물어보세요.</p>` + trial();
 }
 
 // 방문조사 메모: 평소 모습을 눌러 두고, 조사하는 날 보여 준다
@@ -312,7 +344,7 @@ function settingsView() {
     <h2 class="wall">알려 드리는 방법</h2>
     <p class="wall">지금 시험판은 아직 먼저 알림을 보내지 못해요. 고른 날에 이 화면을 열면 할 일이 기다리고 있어요.</p>
     <h2 class="wall">저장하는 것</h2>
-    <p class="wall">진단 시기, 마친 일, 고른 날짜를 이 휴대폰에만 저장해요. 이름과 전화번호는 묻지 않아요.</p>
+    <p class="wall">진단 시기, 마친 일, 고른 날짜와 센터를 이 휴대폰에만 저장해요. 이름과 전화번호는 묻지 않아요.</p>
     <div class="row">${btn('처음부터 다시', 'reset')}${btn('그만 쓰고 지우기', 'wipe')}</div>` + trial();
 }
 
@@ -350,16 +382,17 @@ function render(focus) {
   seq = 1;
   spoken = shared = '';
   document.documentElement.dataset.size = S.size;
-  const [, page = '', id] = location.hash.split('/');
+  const [, page = '', id, sub] = location.hash.split('/');
   let html;
   if (page === 'card') html = cardView(id);
+  else if (page === 'center') html = centerView(id, sub);
   else if (!S.started) html = startView(page === 'start' ? Math.min(2, Number(id) || 0) : 0);
   else if (page === 'all') html = allView();
   else if (page === 'find') html = findView(id || '');
   else if (page === 'settings') html = settingsView();
   else if (page === 'visit') html = visitView();
   else html = home();
-  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : page === 'visit' ? 'find' : '');
+  if (S.started) html += tabs(['find', 'all', 'settings'].includes(page) ? page : page === 'card' ? null : page === 'visit' || page === 'center' ? 'find' : '');
   const scene = `${location.hash}|${S.started}|${S.torn}|${current()}|${S.plan?.date}`;
   $.classList.toggle('enter', scene !== lastScene);
   lastScene = scene;
@@ -407,6 +440,14 @@ const ACT = {
   jump: (_, el) => { opened.add(el.dataset.k); goTo = el.dataset.k; location.hash = `#/find/${el.dataset.sec}`; },
   grade: (v) => { grade = v; render(false); $.querySelector(`[data-act="grade"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   memo: (v) => { S.visit = { ...S.visit, [v]: !S.visit?.[v] }; const y = scrollY; save(); render(false); scrollTo(0, y); $.querySelector(`[data-act="memo"][data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  center: (v) => {
+    const [a, i] = v.split('.');
+    const [, name, , tel] = Object.values(CENTERS)[a][i];
+    S.center = S.center?.tel === tel && S.center?.name === name ? null : { name, tel };
+    const y = scrollY; redraw(false); scrollTo(0, y);
+    $.querySelector(`[data-act="center"][data-v="${v}"]`)?.focus({ preventScroll: true });
+    say(S.center ? '저장했어요. 오늘 화면에 번호가 보여요.' : '저장한 센터를 지웠어요.');
+  },
   pick: (_, el) => { S.plan = { id: current(), date: el.dataset.date }; redraw(); },
   later: () => { S.plan = { id: current(), date: iso(workdays(add(today(), 7), 1)[0]) }; redraw(); },
   install: () => { installer?.prompt(); installer = null; render(false); },
